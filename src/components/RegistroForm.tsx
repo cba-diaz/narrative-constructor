@@ -21,10 +21,12 @@ const ORDEN = ["startup", "fullName", "email", "password"];
 interface Props {
   startup: string;
   setStartup: (v: string) => void;
+  /** Avisa mientras se crea la cuenta, para cerrar la claqueta */
+  alEnviar?: (enviando: boolean) => void;
 }
 
 /** Registro completo: datos, las dos autorizaciones y Google. Lo usan la portada y /register */
-export function RegistroForm({ startup, setStartup }: Props) {
+export function RegistroForm({ startup, setStartup, alEnviar }: Props) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,6 +52,7 @@ export function RegistroForm({ startup, setStartup }: Props) {
     if (primero) return document.getElementById(primero)?.focus();
 
     setEnviando(true);
+    alEnviar?.(true);
     guardarStartup(startup.trim());
     savePendingConsent("registro-email");
     const { error, conSesion } = await signUp(email.trim(), password, fullName.trim(), {
@@ -57,6 +60,7 @@ export function RegistroForm({ startup, setStartup }: Props) {
       pdp_consent: { version: CONSENT_VERSION, accepted_at: new Date().toISOString() },
     });
     setEnviando(false);
+    if (error) alEnviar?.(false);
     if (error) return setErrors({ general: translateAuthError(error.message) });
     if (conSesion) return navigate("/");
     navigate("/register", { state: { startup: startup.trim(), enviado: email.trim() } });

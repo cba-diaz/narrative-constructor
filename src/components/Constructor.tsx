@@ -18,6 +18,7 @@ import {
   titulo,
   visibles,
 } from "@/data/guion";
+import { sinMovimiento } from "@/hooks/useEscena3d";
 import { usePitchStore } from "@/hooks/usePitchStore";
 import { useTitulo } from "@/hooks/useTitulo";
 import { LimiteDiario, generateBlockDraft } from "@/lib/generateBlockDraft";
@@ -42,7 +43,7 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
   const nombre = titulo(block.nombre);
   const qs = visibles(numero, c);
   const escrito = data.pitchKit[numero]?.content?.trim() ? data.pitchKit[numero].content : data.blocks[numero] || "";
-  const [corte, setCorte] = useState(false);
+  const [corte, setCorte] = useState("");
   const tituloRef = useRef<HTMLHeadingElement>(null);
   useTitulo(nombre);
 
@@ -80,8 +81,8 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
   const terminar = (texto: string) => {
     setBlockContent(numero, texto);
     saveToPitchKit(numero, texto);
-    setCorte(true);
-    window.setTimeout(onSiguiente, 1500);
+    setCorte(texto);
+    window.setTimeout(onSiguiente, sinMovimiento() ? 900 : 1900);
   };
 
   const guardar = (f: Campo, valor: string) => {
@@ -189,6 +190,20 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
       {corte && (
         <div className="corte noche" role="status">
           <Claqueta startup={data.startupName} bloque={numero} escena={nombre} cerrada />
+          <div className="corte-hojas" aria-hidden="true">
+            <div className="hoja">
+              <h2>{numero < 9 ? `${numero + 1}. ${titulo(blocks[numero].nombre)}` : data.startupName}</h2>
+              <p className="hueco" />
+              <p className="hueco corto" />
+              <p className="hueco" />
+            </div>
+            <div className="hoja corte-pasa">
+              <h2>
+                {numero}. {nombre}
+              </h2>
+              <p>{corte}</p>
+            </div>
+          </div>
           <p>{CIERRES[numero]}</p>
         </div>
       )}
@@ -325,7 +340,7 @@ function Hoja({ numero, nombre, c, qs, actual }: { numero: number; nombre: strin
       {vacio && <p className="nota">Aquí se va escribiendo tu guión con cada respuesta.</p>}
       {lineas.map((l) =>
         l.texto ? (
-          <p key={l.clave} className={cn(l.clave === actual && "actual")}>
+          <p key={`${l.clave}-escrita`} className={cn("entra-linea", l.clave === actual && "actual")}>
             {l.texto}
           </p>
         ) : (

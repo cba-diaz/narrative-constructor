@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useInclinacion } from "@/hooks/useEscena3d";
 import { cn } from "@/lib/utils";
 import { TONOS, acto } from "@/data/guion";
 
@@ -7,15 +9,19 @@ interface Props {
   escena: string;
   toma?: number;
   cerrada?: boolean;
+  /** Se inclina con el mouse o el desplazamiento */
+  viva?: boolean;
   className?: string;
 }
 
 /** La claqueta del sitio. Está dibujada en em: el tamaño lo da el font-size del contenedor */
-export function Claqueta({ startup, bloque, escena, toma = 1, cerrada, className }: Props) {
+export function Claqueta({ startup, bloque, escena, toma = 1, cerrada, viva = false, className }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  useInclinacion(ref, viva);
   const nombre = startup.trim() || "Tu startup";
   const talla = (t: string, max: number, caben: number) => ({ fontSize: `${t.length > caben ? (max * caben) / t.length : max}em` });
   return (
-    <div className={cn("claq", cerrada && "cerrada", className)} aria-hidden="true">
+    <div ref={ref} className={cn("claq", cerrada && "cerrada", className)} aria-hidden="true">
       <div className="claq-palo alto" />
       <div className="claq-palo bajo" />
       <div className="claq-tabla">

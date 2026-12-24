@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Claqueta } from "@/components/Claqueta";
+import { HiPitch } from "@/components/HiPitch";
 import { Pie } from "@/components/LandingPage";
 import { blocks } from "@/data/blocks";
 import { Contexto, TONOS, avance, respondida, titulo, visibles } from "@/data/guion";
@@ -77,7 +78,7 @@ export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onRes
               )}
             </div>
           </div>
-          <Claqueta startup={startupName} bloque={sigue?.numero ?? 9} escena={nombreSigue || "El cierre"} />
+          <Claqueta startup={startupName} bloque={sigue?.numero ?? 9} escena={nombreSigue || "El cierre"} viva />
         </section>
 
         <section className="actos-in tablero" aria-label="Los nueve bloques">
@@ -101,6 +102,8 @@ export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onRes
             </div>
           ))}
         </section>
+
+        <HiPitch lugar="tablero" principal={!sigue} />
 
         <div className="tablero-pie">
           <button

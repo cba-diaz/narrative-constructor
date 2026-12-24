@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Entrega } from "@/components/Entrega";
+import { HiPitch } from "@/components/HiPitch";
 import { ComprarLibro } from "@/components/IsbnGate";
 import { blocks } from "@/data/blocks";
 import { TONOS, acto, palabras, titulo } from "@/data/guion";
+import { resumen } from "@/lib/resumen";
 import { useTitulo } from "@/hooks/useTitulo";
 import { cn } from "@/lib/utils";
 
@@ -18,18 +21,6 @@ interface PitchViewProps {
 }
 
 const POR_MINUTO = 140;
-
-function resumen(texto: string, max = 26) {
-  const t = texto.replace(/\s+/g, " ").trim();
-  const frases = t.match(/.+?[.!?](?=\s|$)/g) ?? [t];
-  let primera = frases[0];
-  for (const f of frases.slice(1)) {
-    if (palabras(primera + f) > 20) break;
-    primera += f;
-  }
-  const p = primera.split(" ");
-  return p.length <= max ? primera : `${p.slice(0, max).join(" ")}...`;
-}
 
 export function PitchView({ userName, startupName, textos, lector, onPedirLibro, onBack, onEditar }: PitchViewProps) {
   const [vista, setVista] = useState<"guion" | "storyboard">("guion");
@@ -103,15 +94,10 @@ export function PitchView({ userName, startupName, textos, lector, onPedirLibro,
               {vista === "guion" ? "Ver como storyboard" : "Ver como guión"}
             </button>
           </div>
-          {!lector && (
-            <div className="final-libro">
-              <h2>Ahora falta contarlo</h2>
-              <p>Pitch de Película explica cada uno de estos bloques con ejemplos de cine, para que tu historia se recuerde.</p>
-              <ComprarLibro />
-            </div>
-          )}
         </div>
 
+        <div className="final-obra">
+        {!faltan && <Entrega startup={startupName} persona={userName} />}
         {vista === "guion" ? (
           <article className="hoja guion">
             <header>
@@ -153,6 +139,18 @@ export function PitchView({ userName, startupName, textos, lector, onPedirLibro,
             ))}
           </div>
         )}
+        </div>
+
+        <aside className="final-venta" aria-label="Qué sigue">
+          <HiPitch lugar="final" principal />
+          {!lector && (
+            <div className="final-libro">
+              <h2>¿Quieres el método completo?</h2>
+              <p>Pitch de Película explica cada uno de estos bloques con ejemplos de cine.</p>
+              <ComprarLibro />
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   );

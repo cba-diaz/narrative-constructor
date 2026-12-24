@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { blocks } from "@/data/blocks";
-import { TONOS, titulo } from "@/data/guion";
+import { Actos } from "@/components/Actos";
 import { Claqueta } from "@/components/Claqueta";
+import { HiPitch } from "@/components/HiPitch";
 import { RegistroForm } from "@/components/RegistroForm";
+import { useAvance, useEnVista } from "@/hooks/useEscena3d";
 import { useTitulo } from "@/hooks/useTitulo";
+import { cn } from "@/lib/utils";
 
 interface Props {
   onStart: (userName: string, startupName: string) => void;
@@ -88,14 +90,17 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
             </form>
             ) : (
               <>
-                <RegistroForm startup={startupName} setStartup={setStartupName} />
+                <RegistroForm startup={startupName} setStartup={setStartupName} alEnviar={(si) => {
+                  setCerrada(si);
+                  if (si) setToma((t) => t + 1);
+                }} />
                 <p className="cambio">
                   ¿Ya tienes cuenta? <Link to="/login">Entrar</Link>
                 </p>
               </>
             )}
           </div>
-          <Claqueta startup={startupName} bloque={1} escena="El problema" toma={toma} cerrada={cerrada} />
+          <Claqueta startup={startupName} bloque={1} escena="El problema" toma={toma} cerrada={cerrada} viva />
         </div>
       </section>
 
@@ -109,35 +114,13 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
               <b>Carlos quiere</b> ser técnico en refrigeración, porque vio que pagan tres veces más
             </p>
           </div>
-          <div className="hoja">
-            <h3>1. El problema</h3>
-            <p>Carlos tiene 24 años. Es mesero y vive en Medellín, Colombia.</p>
-            <p className="actual">Carlos quiere ser técnico en refrigeración, porque vio que pagan tres veces más.</p>
-            <p className="hueco" />
-            <p className="hueco corto" />
-          </div>
+          <HojaDemo />
         </div>
       </section>
 
       <section className="ancho actos">
         <h2>Nueve bloques en tres actos</h2>
-        <div className="actos-in">
-          {[1, 2, 3].map((a) => (
-            <div key={a}>
-              <h3>
-                Acto {a}, {TONOS[a].toLowerCase()}
-              </h3>
-              <ol start={a * 3 - 2}>
-                {blocks.slice(a * 3 - 3, a * 3).map((b) => (
-                  <li key={b.numero}>
-                    <b>{titulo(b.nombre)}</b>
-                    <span>{b.pregunta}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-        </div>
+        <Actos />
         <button
           className="btn sin"
           onClick={() => {
@@ -148,7 +131,44 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
           Escribir el mío
         </button>
       </section>
+
+      <section className="noche venta">
+        <div className="ancho">
+          <HiPitch lugar="portada" />
+        </div>
+      </section>
       <Pie />
+    </div>
+  );
+}
+
+const LINEAS = [
+  { texto: "Carlos tiene 24 años. Es mesero y vive en Medellín, Colombia." },
+  { texto: "Carlos quiere ser técnico en refrigeración, porque vio que pagan tres veces más.", actual: true },
+];
+
+/** La hoja se levanta con el desplazamiento y después se escribe palabra por palabra */
+function HojaDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const vista = useEnVista(ref, 0.6);
+  useAvance(ref);
+  let n = 0;
+  return (
+    <div className="mesa">
+      <div className={cn("hoja levanta", vista && "escribe")} ref={ref}>
+        <h3>1. El problema</h3>
+        {LINEAS.map((l) => (
+          <p key={l.texto} className={cn(l.actual && "actual")}>
+            {l.texto.split(" ").map((p, k) => (
+              <span key={k} className="palabra" style={{ "--n": n++ } as React.CSSProperties}>
+                {p}{" "}
+              </span>
+            ))}
+          </p>
+        ))}
+        <p className="hueco" aria-hidden="true" />
+        <p className="hueco corto" aria-hidden="true" />
+      </div>
     </div>
   );
 }
@@ -157,6 +177,7 @@ export function Pie() {
   return (
     <footer className="ancho pie">
       <a href="https://pitchdepelicula.com">pitchdepelicula.com</a>
+      <a href="https://hipitch.pro/es?utm_source=startupsdepelicula&utm_medium=referral&utm_campaign=pie">hipitch.pro</a>
       <Link to="/privacidad">Privacidad</Link>
     </footer>
   );
