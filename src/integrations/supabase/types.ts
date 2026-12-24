@@ -14,6 +14,84 @@ export type Database = {
   }
   public: {
     Tables: {
+      correo_ajustes: {
+        Row: {
+          activo: boolean
+          desde: string
+          id: boolean
+          tope_diario: number
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          desde?: string
+          id?: boolean
+          tope_diario?: number
+        }
+        Update: {
+          activo?: boolean
+          desde?: string
+          id?: boolean
+          tope_diario?: number
+        }
+        Relationships: []
+      }
+      correo_preferencias: {
+        Row: {
+          baja_at: string | null
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          baja_at?: string | null
+          token?: string
+          user_id: string
+        }
+        Update: {
+          baja_at?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      correos_seguimiento: {
+        Row: {
+          enviado_at: string | null
+          error: string | null
+          estado: string
+          id: string
+          intentos: number
+          resend_id: string | null
+          tipo: string
+          tomado_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enviado_at?: string | null
+          error?: string | null
+          estado?: string
+          id?: string
+          intentos?: number
+          resend_id?: string | null
+          tipo: string
+          tomado_at?: string
+          user_id: string
+        }
+        Update: {
+          enviado_at?: string | null
+          error?: string | null
+          estado?: string
+          id?: string
+          intentos?: number
+          resend_id?: string | null
+          tipo?: string
+          tomado_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       data_consents: {
         Row: {
           accepted_at: string
@@ -171,6 +249,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clave_seguimiento_ok: { Args: { p_clave: string }; Returns: boolean }
+      correo_es_admin: { Args: { p_correo: string }; Returns: boolean }
+      dar_de_baja_correos: { Args: { p_token: string }; Returns: boolean }
       devolver_ia: { Args: { p_user: string }; Returns: undefined }
       has_role: {
         Args: {
@@ -178,6 +259,18 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      tomar_correos: {
+        Args: { p_limite: number }
+        Returns: {
+          bloque: number
+          correo: string
+          id: string
+          nombre: string
+          startup: string
+          tipo: string
+          token: string
+        }[]
       }
       usar_ia: { Args: { p_limite: number; p_user: string }; Returns: boolean }
     }
