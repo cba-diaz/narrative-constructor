@@ -15,6 +15,7 @@ import NotFound from "./pages/NotFound";
 import { ConsentGate } from "@/components/ConsentGate";
 
 const Admin = lazy(() => import("./pages/Admin"));
+const Baja = lazy(() => import("./pages/Baja"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 
 const queryClient = new QueryClient();
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/baja" element={<Baja />} />
             <Route path="/privacidad" element={<Privacy />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

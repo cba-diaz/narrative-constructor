@@ -24,7 +24,7 @@ import {
 type GateState = 'idle' | 'checking' | 'ok' | 'needs-consent' | 'error';
 
 // Rutas que se pueden ver sin haber aceptado
-const OPEN_PATHS = ['/privacidad', '/login', '/register', '/forgot-password', '/reset-password'];
+const OPEN_PATHS = ['/privacidad', '/baja', '/login', '/register', '/forgot-password', '/reset-password'];
 
 export function ConsentGate({ children }: { children: ReactNode }) {
   const { user, loading, signOut } = useAuth();
