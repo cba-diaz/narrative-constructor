@@ -20,8 +20,8 @@ export function ConsentFields({
   disabled,
 }: ConsentFieldsProps) {
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-left">
-      <div className="flex items-start gap-3">
+    <div className="permisos">
+      <div className="permiso">
         <Checkbox
           id="consent-required"
           checked={accepted}
@@ -30,7 +30,7 @@ export function ConsentFields({
           aria-invalid={!!error}
           className="mt-0.5"
         />
-        <label htmlFor="consent-required" className="text-sm leading-snug text-foreground">
+        <label htmlFor="consent-required" className="permiso-txt">
           Leí la{' '}
           <Link to="/privacidad" target="_blank" className="text-primary underline underline-offset-2">
             Política de Privacidad
@@ -40,9 +40,9 @@ export function ConsentFields({
           Película (pitchdepelicula.com). <span className="text-muted-foreground">Obligatorio.</span>
         </label>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
-      <div className="flex items-start gap-3">
+      <div className="permiso">
         <Checkbox
           id="consent-marketing"
           checked={marketing}
@@ -50,7 +50,7 @@ export function ConsentFields({
           disabled={disabled}
           className="mt-0.5"
         />
-        <label htmlFor="consent-marketing" className="text-sm leading-snug text-muted-foreground">
+        <label htmlFor="consent-marketing" className="permiso-txt">
           {CONSENT_MARKETING_TEXT}
         </label>
       </div>

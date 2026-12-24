@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Film, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
+import { useTitulo } from '@/hooks/useTitulo';
 import { useToast } from '@/hooks/use-toast';
 import {
   CONSENT_VERSION,
@@ -16,12 +17,13 @@ import {
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="space-y-2">
     <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-    <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">{children}</div>
+    <div className="space-y-2 leading-relaxed text-muted-foreground">{children}</div>
   </section>
 );
 
 export default function Privacy() {
   const { user, signOut } = useAuth();
+  useTitulo('Privacidad');
   const { toast } = useToast();
   const navigate = useNavigate();
   const [consent, setConsent] = useState<ConsentRow | null>(null);
@@ -59,13 +61,10 @@ export default function Privacy() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="papel">
       <main className="mx-auto max-w-2xl px-4 py-12">
-        <Link to="/" className="mb-10 flex items-center justify-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
-            <Film className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <span className="text-xl font-bold text-foreground">Pitch de Película</span>
+        <Link to="/" className="nav mb-6">
+          <strong>Startups de Película</strong>
         </Link>
 
         <h1 className="mb-2 text-3xl font-bold text-foreground">Política de Privacidad</h1>

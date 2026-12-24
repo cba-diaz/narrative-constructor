@@ -1,171 +1,150 @@
-import { useEffect, useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { LandingPage } from '@/components/LandingPage';
-import { HubPage } from '@/components/HubPage';
-import { SectionWizard } from '@/components/SectionWizard';
-import { PitchView } from '@/components/PitchView';
-import { IsbnGate, isPitchUnlocked } from '@/components/IsbnGate';
-import { blocks } from '@/data/blocks';
-import { usePitchStore } from '@/hooks/usePitchStore';
-import { useAuth } from '@/hooks/useAuth';
-import { Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Constructor } from "@/components/Constructor";
+import { HubPage } from "@/components/HubPage";
+import { IsbnGate, isPitchUnlocked } from "@/components/IsbnGate";
+import { LandingPage, STARTUP_KEY } from "@/components/LandingPage";
+import { PitchView } from "@/components/PitchView";
+import { contexto, textoBloque } from "@/data/guion";
+import { useAuth } from "@/hooks/useAuth";
+import { usePitchStore } from "@/hooks/usePitchStore";
 
-type View = 'landing' | 'hub' | 'editor' | 'pitch';
+type View = "landing" | "hub" | "editor" | "pitch";
+
+const leerStartup = () => {
+  try {
+    return localStorage.getItem(STARTUP_KEY) || "";
+  } catch {
+    return "";
+  }
+};
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [pitchUnlocked, setPitchUnlocked] = useState(() => isPitchUnlocked());
-  const {
-    data,
-    isLoading: dataLoading,
-    setUserInfo,
-    setBlockContent,
-    setCurrentBlock,
-    getCompletedBlocks,
-    resetData,
-    hasStarted,
-    getPitchKitCompletedCount,
-    getPitchKitBlocks,
-  } = usePitchStore();
+  const { data, isLoading: dataLoading, loadFailed, setUserInfo, setCurrentBlock, getCompletedBlocks, resetData, hasStarted } = usePitchStore();
 
-  // Derive view from URL — single source of truth
-  const currentView = useMemo<View>(() => {
-    const v = searchParams.get('view') as View | null;
-    if (v && ['hub', 'editor', 'pitch'].includes(v)) return v;
-    return 'landing';
-  }, [searchParams]);
+  // La vista sale siempre de la dirección, así el botón "atrás" del navegador funciona
+  const v = searchParams.get("view");
+  const currentView: View = v === "hub" || v === "editor" || v === "pitch" ? v : "landing";
+  const s = parseInt(searchParams.get("section") || "");
+  const editingBlock = s >= 1 && s <= 9 ? s : 1;
 
-  const editingBlock = useMemo(() => {
-    const s = searchParams.get('section');
-    if (s) {
-      const n = parseInt(s);
-      if (n >= 1 && n <= 9) return n;
-    }
-    return 1;
-  }, [searchParams]);
+  const navigateTo = useCallback(
+    (view: View, section?: number, paso?: string, replace = false) => {
+      const params = new URLSearchParams();
+      if (view !== "landing") params.set("view", view);
+      if (view === "editor" && section) params.set("section", String(section));
+      if (view === "editor" && paso) params.set("paso", paso);
+      setSearchParams(params, { replace });
+    },
+    [setSearchParams],
+  );
 
-  // Navigate by updating URL params only
-  const navigateTo = useCallback((view: View, section?: number) => {
-    const params = new URLSearchParams();
-    if (view !== 'landing') {
-      params.set('view', view);
-    }
-    if (view === 'editor' && section) {
-      params.set('section', section.toString());
-    }
-    setSearchParams(params, { replace: true });
-  }, [setSearchParams]);
+  const meta = (user?.user_metadata ?? {}) as Record<string, string | undefined>;
+  const nombre = (data.userName || meta.full_name || meta.name || "").trim();
+  const startup = (data.startupName || leerStartup() || meta.startup_name || "").trim();
 
-  // Auto-redirect: if authenticated with data but on landing, go to hub
-  useEffect(() => {
-    if (authLoading || dataLoading) return;
-    if (user && hasStarted && currentView === 'landing') {
-      navigateTo('hub');
-    }
-  }, [authLoading, dataLoading, user, hasStarted, currentView, navigateTo]);
+  const handleStart = useCallback(
+    (userName: string, startupName: string) => {
+      setUserInfo(userName, startupName);
+      try {
+        localStorage.removeItem(STARTUP_KEY);
+      } catch {
+        // sin almacenamiento local no hay nada que limpiar
+      }
+      navigateTo("editor", 1, undefined, true);
+    },
+    [setUserInfo, navigateTo],
+  );
 
-  // Redirect unauthenticated users away from protected views
   useEffect(() => {
     if (authLoading) return;
-    if (!user && currentView !== 'landing') {
-      navigateTo('landing');
+    if (!user) {
+      if (currentView !== "landing") navigateTo("landing", undefined, undefined, true);
+      return;
     }
-  }, [authLoading, user, currentView, navigateTo]);
+    if (dataLoading || loadFailed) return;
+    if (hasStarted) {
+      if (currentView === "landing") navigateTo("hub", undefined, undefined, true);
+    } else if (nombre && startup) {
+      // Ya sabemos su nombre y su startup: directo a la primera pregunta
+      handleStart(nombre, startup);
+    } else if (currentView !== "landing") {
+      navigateTo("landing", undefined, undefined, true);
+    }
+  }, [authLoading, dataLoading, loadFailed, user, hasStarted, currentView, navigateTo, nombre, startup, handleStart]);
 
-  const handleStart = useCallback((userName: string, startupName: string) => {
-    setUserInfo(userName, startupName);
-    navigateTo('hub');
-  }, [setUserInfo, navigateTo]);
+  const abrir = useCallback(
+    (n: number) => {
+      setCurrentBlock(n);
+      navigateTo("editor", n);
+    },
+    [setCurrentBlock, navigateTo],
+  );
 
-  const handleSelectBlock = useCallback((blockNumber: number) => {
-    setCurrentBlock(blockNumber);
-    navigateTo('editor', blockNumber);
-  }, [setCurrentBlock, navigateTo]);
-
-  const handleReset = useCallback(() => {
-    resetData();
-    navigateTo('landing');
-  }, [resetData, navigateTo]);
-
-  const completedBlocks = getCompletedBlocks();
-  const effectiveKit = getPitchKitBlocks();
-  const effectiveContents = useMemo(() => {
-    const out: Record<number, string> = { ...data.blocks };
-    Object.entries(effectiveKit).forEach(([num, b]) => {
-      if (b?.content?.trim()) out[parseInt(num)] = b.content;
-    });
+  const c = useMemo(() => contexto(data.startupName, data.sections), [data.startupName, data.sections]);
+  const textos = useMemo(() => {
+    const out: Record<number, string> = {};
+    for (let n = 1; n <= 9; n++) {
+      const kit = data.pitchKit[n]?.content;
+      out[n] = textoBloque(n, c, kit?.trim() ? kit : data.blocks[n] || "");
+    }
     return out;
-  }, [data.blocks, effectiveKit]);
+  }, [c, data.pitchKit, data.blocks]);
 
-  // Show loading while auth or data is loading
   if (authLoading || (user && dataLoading)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Cargando tu pitch...</p>
-        </div>
+      <div className="papel cargando" role="status">
+        Abriendo tu pitch
       </div>
     );
   }
 
-  if (currentView === 'landing') {
-    return <LandingPage onStart={handleStart} isAuthenticated={!!user} />;
-  }
-  
-  if (currentView === 'hub') {
+  if (currentView === "hub" && user) {
     return (
       <HubPage
-        userName={data.userName}
         startupName={data.startupName}
-        completedBlocks={completedBlocks}
-        currentBlock={data.currentBlock}
-        pitchKitCount={getPitchKitCompletedCount()}
-        pitchKitSavedBlocks={completedBlocks}
-        blockContents={effectiveContents}
-        onSelectBlock={handleSelectBlock}
-        onViewPitch={() => navigateTo('pitch')}
-        onReset={handleReset}
-      />
-    );
-  }
-  
-  if (currentView === 'editor') {
-    return (
-      <SectionWizard
-        key={editingBlock}
-        sectionNumber={editingBlock}
-        onComplete={() => {
-          if (editingBlock === 9) {
-            navigateTo('pitch');
-          } else {
-            const nextBlock = editingBlock + 1;
-            setCurrentBlock(nextBlock);
-            navigateTo('editor', nextBlock);
-          }
+        c={c}
+        terminados={getCompletedBlocks()}
+        onAbrir={abrir}
+        onVerPitch={() => navigateTo("pitch")}
+        onReset={async () => {
+          await resetData();
+          navigateTo("landing", undefined, undefined, true);
         }}
-        onBack={() => navigateTo('hub')}
-      />
-    );
-  }
-  
-  if (currentView === 'pitch') {
-    if (!pitchUnlocked) {
-      return <IsbnGate onUnlock={() => setPitchUnlocked(true)} onBack={() => navigateTo('hub')} />;
-    }
-    return (
-      <PitchView
-        userName={data.userName}
-        startupName={data.startupName}
-        blockContents={effectiveContents}
-        onBack={() => navigateTo('hub')}
-        onEditBlock={handleSelectBlock}
       />
     );
   }
 
-  return null;
+  if (currentView === "editor" && user) {
+    return (
+      <Constructor
+        key={editingBlock}
+        numero={editingBlock}
+        paso={searchParams.get("paso")}
+        irPaso={(p, reemplazar) => navigateTo("editor", editingBlock, p, reemplazar)}
+        onVolver={() => navigateTo("hub")}
+        onSiguiente={() => (editingBlock === 9 ? navigateTo("pitch") : abrir(editingBlock + 1))}
+      />
+    );
+  }
+
+  if (currentView === "pitch" && user) {
+    if (!pitchUnlocked) return <IsbnGate onUnlock={() => setPitchUnlocked(true)} onBack={() => navigateTo("hub")} />;
+    return (
+      <PitchView
+        userName={data.userName}
+        startupName={data.startupName}
+        textos={textos}
+        onBack={() => navigateTo("hub")}
+        onEditar={(n) => navigateTo("editor", n, "escena")}
+      />
+    );
+  }
+
+  return <LandingPage onStart={handleStart} conSesion={!!user} nombre={nombre} startup={startup} />;
 };
 
 export default Index;

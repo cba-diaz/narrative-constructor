@@ -86,6 +86,8 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
   const loadedUserIdRef = useRef<string | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isSavingRef = useRef(false);
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const performSaveRef = useRef<(() => Promise<boolean>) | null>(null);
   const dataRef = useRef(data);
   const userRef = useRef(user);
   const isLoadingRef = useRef(isLoading);
@@ -177,6 +179,7 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
     // Never write before we know what is stored — protects against wiping saved data
     if (!loadOkRef.current) return false;
     if (isSavingRef.current) return true; // already saving
+    if (retryRef.current) clearTimeout(retryRef.current);
 
     isSavingRef.current = true;
     isDirtyRef.current = false;
@@ -203,10 +206,16 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
       if (import.meta.env.DEV) console.error('Error saving pitch data:', error);
       isDirtyRef.current = true; // Mark dirty again so retry picks it up
       setSaveStatus('error');
-      setTimeout(() => setSaveStatus('idle'), 3000);
+      // El aviso se queda hasta que se guarde de verdad, y se reintenta solo
+      retryRef.current = setTimeout(() => { performSaveRef.current?.(); }, 5000);
       return false;
     }
 
+    if (isDirtyRef.current) {
+      // Se escribió algo mientras se guardaba: guardar también eso
+      setTimeout(() => { performSaveRef.current?.(); }, 0);
+      return true;
+    }
     setSaveStatus('saved');
     setTimeout(() => {
       // Only go idle if nothing else dirtied in the meantime
@@ -214,6 +223,8 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
     }, 2000);
     return true;
   }, []);
+
+  useEffect(() => { performSaveRef.current = performSave; }, [performSave]);
 
   // Schedule a debounced save (single layer — 800ms)
   const scheduleSave = useCallback(() => {
