@@ -1613,7 +1613,6 @@ textarea::placeholder {
   .hoja:after,
   .guion .enlace,
   .falta,
-  #lovable-badge,
   [data-sonner-toaster] {
     display: none !important;
   }
@@ -1635,4 +1634,9 @@ textarea::placeholder {
     orphans: 3;
     widows: 3;
   }
+}
+
+/* Insignia del editor: el plan Pro permite quitarla */
+#lovable-badge {
+  display: none !important;
 }
