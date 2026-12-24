@@ -43,9 +43,9 @@ export function IsbnGate({ onUnlock, onBack }: IsbnGateProps) {
   };
 
   return (
-    <AuthShell titulo="Tu pitch completo" bloque={9} escena="El cierre" onBack={onBack}>
-      <h1>Tu pitch está guardado. Ábrelo con tu libro</h1>
-      <p className="ayuda">La vista completa y la hoja para imprimir son para lectores. Escribe el ISBN, está en la contraportada junto al código de barras.</p>
+    <AuthShell titulo="Imprimir tu pitch" bloque={9} escena="El cierre" onBack={onBack}>
+      <h1>Imprime tu pitch con tu libro</h1>
+      <p className="ayuda">La hoja para imprimir es para lectores del libro. Escribe el ISBN, está en la contraportada junto al código de barras.</p>
       <form onSubmit={handleSubmit} noValidate>
         <Casilla id="isbn" etiqueta="ISBN del libro" error={error}>
           <input
@@ -62,21 +62,27 @@ export function IsbnGate({ onUnlock, onBack }: IsbnGateProps) {
           />
         </Casilla>
         <button type="submit" className="btn ancho-total">
-          Abrir mi pitch
+          Abrir la hoja para imprimir
         </button>
       </form>
       <div className="aparte">
         <p>¿Todavía no tienes el libro?</p>
-        <div className="fila">
-          <a className="btn sin" href={LIBRO_URL} target="_blank" rel="noopener noreferrer">
-            Comprarlo en Chile
-          </a>
-          <a className="btn sin" href={AMAZON_URL} target="_blank" rel="noopener noreferrer">
-            Comprarlo en Amazon
-          </a>
-        </div>
+        <ComprarLibro />
       </div>
     </AuthShell>
+  );
+}
+
+export function ComprarLibro() {
+  return (
+    <div className="fila">
+      <a className="btn sin" href={LIBRO_URL} target="_blank" rel="noopener noreferrer">
+        Comprarlo en Chile
+      </a>
+      <a className="btn sin" href={AMAZON_URL} target="_blank" rel="noopener noreferrer">
+        Comprarlo en Amazon
+      </a>
+    </div>
   );
 }
 
@@ -123,7 +129,7 @@ export function AuthShell({ titulo, escena = "El problema", bloque = 1, startup,
           {onBack && (
             <button className="btn liso volver" onClick={onBack}>
               <ArrowLeft size={18} />
-              Volver a mis bloques
+              Volver a mi pitch
             </button>
           )}
           {children}

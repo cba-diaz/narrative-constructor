@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string, extraData?: Record<string, unknown>) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName: string, extraData?: Record<string, unknown>) => Promise<{ error: Error | null; conSesion?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, extraData?: Record<string, unknown>) => {
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         },
       });
-      return { error: error as Error | null };
+      // Con la confirmación por correo desactivada, la cuenta queda abierta de inmediato
+      return { error: error as Error | null, conSesion: !!data?.session };
     } catch (error) {
       return { error: error as Error };
     }

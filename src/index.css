@@ -180,7 +180,7 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.portada input,
+.portada input:not([type="checkbox"]),
 .cuenta-form input:not([type="checkbox"]),
 .campo input,
 .campo textarea {
@@ -393,11 +393,29 @@ textarea::placeholder {
   font-size: 15px;
   margin-bottom: 8px;
 }
-.portada input {
+.portada form:not(.registro) input {
   margin-bottom: 16px;
 }
-.portada .error {
+.portada form:not(.registro) .error {
   margin: -8px 0 16px;
+}
+.registro {
+  display: grid;
+  gap: 16px;
+}
+.portada .registro {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.registro-ancho {
+  grid-column: 1 / -1;
+}
+.registro .clave input {
+  padding-right: 100px !important;
+}
+.portada .permiso-txt {
+  font-weight: 400;
+  font-size: 14px;
+  margin: 0;
 }
 .letra {
   margin-top: 24px;
@@ -1013,6 +1031,78 @@ textarea::placeholder {
   margin-bottom: 16px;
 }
 
+/* Contactos (administración) */
+.contactos main {
+  padding-block: 32px 72px;
+}
+.contactos h1 {
+  font-size: clamp(32px, 4vw, 48px);
+}
+.contactos .bajada {
+  max-width: 60ch;
+}
+.contactos-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.contactos-barra .crece {
+  flex: 1 1 220px;
+}
+.contactos-barra span {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.contactos-barra select,
+.contactos-barra input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid #8b857a;
+  border-radius: 6px;
+  background: #fff;
+}
+.contactos-tabla {
+  overflow-x: auto;
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+}
+.contactos-tabla table {
+  width: 100%;
+  min-width: 820px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.contactos-tabla th,
+.contactos-tabla td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+}
+.contactos-tabla th {
+  font-weight: 600;
+  font-size: 15px;
+}
+.contactos-tabla tr:last-child td {
+  border-bottom: 0;
+}
+.contactos-tabla td b,
+.contactos-tabla td span {
+  display: block;
+}
+.contactos-tabla td b {
+  font-weight: 600;
+}
+.contactos-tabla td span {
+  color: var(--gris);
+  font-size: 15px;
+}
+
 /* Pitch terminado */
 .final {
   min-height: 100vh;
@@ -1035,6 +1125,18 @@ textarea::placeholder {
   color: var(--claro);
   font-size: 17px;
   margin: 16px 0 28px;
+}
+.final-libro {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(250, 245, 236, 0.3);
+}
+.final-libro h2 {
+  font-size: 22px;
+}
+.final-libro p {
+  margin: 8px 0 16px;
+  color: var(--claro);
 }
 .final-mas {
   display: flex;
@@ -1108,6 +1210,9 @@ textarea::placeholder {
   .portada-txt {
     width: auto;
     padding: 20px 0 0;
+  }
+  .portada .registro {
+    grid-template-columns: minmax(0, 1fr);
   }
   .portada .fila .btn {
     flex: 1 1 auto;

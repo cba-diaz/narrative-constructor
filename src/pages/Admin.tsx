@@ -1,260 +1,152 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { useUserRole } from '@/hooks/useUserRole';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { 
-  Film, 
-  ArrowLeft, 
-  Users, 
-  FileText, 
-  Calendar,
-  User,
-  Building,
-  ShieldCheck,
-  Loader2
-} from 'lucide-react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useTitulo } from "@/hooks/useTitulo";
+import { useUserRole } from "@/hooks/useUserRole";
+import { supabase } from "@/integrations/supabase/client";
+import { FILTROS, aCsv, armarContactos } from "@/lib/contactos";
+import type { Contacto, FilaPerfil, FilaPermiso, FilaPitch, Filtro } from "@/lib/contactos";
 
-interface PitchData {
-  id: string;
-  user_id: string;
-  user_name: string;
-  startup_name: string;
-  current_block: number;
-  created_at: string;
-  updated_at: string;
-  blocks: Record<string, unknown>;
-  pitch_kit: Record<string, unknown>;
+const TRAMO = 1000;
+
+/** La base entrega hasta 1.000 filas por consulta: se piden tramos hasta terminar */
+async function todas<T>(tabla: string, columnas: string, orden: string): Promise<T[]> {
+  const filas: T[] = [];
+  for (let i = 0; ; i += TRAMO) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any).from(tabla).select(columnas).order(orden).range(i, i + TRAMO - 1);
+    if (error) throw error;
+    filas.push(...(data as T[]));
+    if (data.length < TRAMO) return filas;
+  }
 }
 
-interface Profile {
-  user_id: string;
-  full_name: string | null;
-  email: string | null;
-}
+const fecha = (iso: string) => (iso ? new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 export default function Admin() {
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
-  const { isAdmin, loading: roleLoading } = useUserRole();
-  const [pitches, setPitches] = useState<PitchData[]>([]);
-  const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, loading: cargandoSesion } = useAuth();
+  const { isAdmin, loading: cargandoRol } = useUserRole();
+  const [contactos, setContactos] = useState<Contacto[] | null>(null);
+  const [falla, setFalla] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [busca, setBusca] = useState("");
+  useTitulo("Contactos");
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/login');
-    }
-  }, [user, authLoading, navigate]);
+    if (!isAdmin) return;
+    let vigente = true;
+    setFalla(false);
+    Promise.all([
+      todas<FilaPerfil>("profiles", "user_id, full_name, email, created_at", "user_id"),
+      todas<FilaPitch>("pitch_data", "user_id, user_name, startup_name, blocks, sections, pitch_kit, updated_at", "user_id"),
+      todas<FilaPermiso>("data_consents", "user_id, marketing_opt_in, accepted_at, revoked_at", "id"),
+    ])
+      .then(([p, t, a]) => vigente && setContactos(armarContactos(p, t, a)))
+      .catch(() => vigente && setFalla(true));
+    return () => {
+      vigente = false;
+    };
+  }, [isAdmin, intento]);
 
-  useEffect(() => {
-    if (!roleLoading && !isAdmin && user) {
-      navigate('/');
-    }
-  }, [isAdmin, roleLoading, user, navigate]);
+  const lista = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return (contactos ?? []).filter((c) => FILTROS[filtro].pasa(c) && (!q || `${c.nombre} ${c.correo} ${c.startup}`.toLowerCase().includes(q)));
+  }, [contactos, filtro, busca]);
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!isAdmin) return;
+  if (cargandoSesion || cargandoRol) return <div className="papel cargando" role="status">Abriendo</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isAdmin) return <Navigate to="/" replace />;
 
-      setLoading(true);
-
-      const [pitchesRes, profilesRes] = await Promise.all([
-        supabase.from('pitch_data').select('*').order('updated_at', { ascending: false }),
-        supabase.from('profiles').select('user_id, full_name, email')
-      ]);
-
-      if (pitchesRes.data) {
-        setPitches(pitchesRes.data as PitchData[]);
-      }
-      if (profilesRes.data) {
-        setProfiles(profilesRes.data);
-      }
-
-      setLoading(false);
-    }
-
-    if (isAdmin) {
-      fetchData();
-    }
-  }, [isAdmin]);
-
-  const getProfileByUserId = (userId: string) => {
-    return profiles.find(p => p.user_id === userId);
+  const descargar = () => {
+    const url = URL.createObjectURL(new Blob([aCsv(lista)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `contactos-${filtro}-${new Date().toLocaleDateString("sv-SE")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
-
-  const countCompletedBlocks = (pitchKit: Record<string, unknown>) => {
-    return Object.values(pitchKit).filter(block => 
-      block && typeof block === 'object' && 'content' in block && (block as { content: string }).content?.trim()
-    ).length;
-  };
-
-  if (authLoading || roleLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return null;
-  }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => navigate('/')}
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                  <Film className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-foreground">Panel de Administración</h1>
-                  <p className="text-sm text-muted-foreground">Gestión de pitches</p>
-                </div>
-              </div>
+    <div className="papel">
+      <div className="ancho contactos">
+        <header className="nav">
+          <Link to="/">
+            <strong>Startups de Película</strong>
+          </Link>
+        </header>
+        <main>
+          <h1>Contactos</h1>
+          {falla ? (
+            <div role="alert">
+              <p className="bajada">No pudimos cargar los contactos. Revisa tu conexión.</p>
+              <button className="btn" onClick={() => setIntento((n) => n + 1)}>
+                Reintentar
+              </button>
             </div>
-            <Badge variant="secondary" className="gap-1">
-              <ShieldCheck className="w-3 h-3" />
-              Admin
-            </Badge>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-8">
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Users className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{profiles.length}</p>
-                  <p className="text-sm text-muted-foreground">Usuarios</p>
-                </div>
+          ) : !contactos ? (
+            <p className="bajada" role="status">
+              Cargando los contactos
+            </p>
+          ) : (
+            <>
+              <p className="bajada">
+                {contactos.length} personas registradas. {contactos.filter(FILTROS.permiso.pasa).length} autorizaron que las contactes y {contactos.filter(FILTROS.terminados.pasa).length} terminaron su pitch.
+              </p>
+              <div className="contactos-barra">
+                <label>
+                  <span>Mostrar</span>
+                  <select value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)}>
+                    {Object.entries(FILTROS).map(([k, f]) => (
+                      <option key={k} value={k}>
+                        {f.etiqueta} ({contactos.filter(f.pasa).length})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="crece">
+                  <span>Buscar</span>
+                  <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
+                </label>
+                <button className="btn" onClick={descargar} disabled={!lista.length}>
+                  Descargar {lista.length} para Excel
+                </button>
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
-                  <FileText className="w-6 h-6 text-green-500" />
+              {lista.length ? (
+                <div className="contactos-tabla" tabIndex={0} role="region" aria-label="Lista de contactos">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Persona</th>
+                        <th>Startup</th>
+                        <th>Registro</th>
+                        <th>Avance</th>
+                        <th>Contacto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lista.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <b>{c.nombre || "Sin nombre"}</b>
+                            <span>{c.correo}</span>
+                          </td>
+                          <td>{c.startup || "Sin empezar"}</td>
+                          <td>{fecha(c.registro)}</td>
+                          <td>{c.bloques} de 9</td>
+                          <td>{c.permiso ? `Sí, desde el ${fecha(c.permiso)}` : "No ha autorizado"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div>
-                  <p className="text-2xl font-bold">{pitches.length}</p>
-                  <p className="text-sm text-muted-foreground">Pitches</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                  <Building className="w-6 h-6 text-amber-500" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">
-                    {pitches.filter(p => countCompletedBlocks(p.pitch_kit as Record<string, unknown>) === 9).length}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Pitches completos</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Pitches List */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Todos los Pitches
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map(i => (
-                  <Skeleton key={i} className="h-24 w-full" />
-                ))}
-              </div>
-            ) : pitches.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No hay pitches registrados</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {pitches.map(pitch => {
-                  const profile = getProfileByUserId(pitch.user_id);
-                  const completedBlocks = countCompletedBlocks(pitch.pitch_kit as Record<string, unknown>);
-                  
-                  return (
-                    <div 
-                      key={pitch.id} 
-                      className="p-4 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Building className="w-4 h-4 text-primary" />
-                            <h3 className="font-semibold text-foreground">
-                              {pitch.startup_name || 'Sin nombre de startup'}
-                            </h3>
-                            <Badge variant={completedBlocks === 9 ? 'default' : 'secondary'} className="ml-2">
-                              {completedBlocks}/9 bloques
-                            </Badge>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <User className="w-3 h-3" />
-                              {profile?.full_name || pitch.user_name || 'Usuario'}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {format(new Date(pitch.updated_at), "d MMM yyyy, HH:mm", { locale: es })}
-                            </span>
-                          </div>
-                          {profile?.email && (
-                            <p className="text-xs text-muted-foreground mt-1">{profile.email}</p>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">
-                            Bloque actual: {pitch.current_block}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </main>
+              ) : (
+                <p className="bajada">Nadie coincide con esa búsqueda.</p>
+              )}
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

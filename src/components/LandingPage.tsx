@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { blocks } from "@/data/blocks";
 import { TONOS, titulo } from "@/data/guion";
 import { Claqueta } from "@/components/Claqueta";
+import { RegistroForm } from "@/components/RegistroForm";
 import { useTitulo } from "@/hooks/useTitulo";
-
-export const STARTUP_KEY = "sdp_startup";
 
 interface Props {
   onStart: (userName: string, startupName: string) => void;
@@ -20,7 +19,6 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
   const [error, setError] = useState("");
   const [toma, setToma] = useState(1);
   const [cerrada, setCerrada] = useState(false);
-  const navigate = useNavigate();
   useTitulo("Escribe el pitch de tu startup");
 
   const empezar = (e: React.FormEvent) => {
@@ -31,7 +29,7 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
       document.getElementById("startup")?.focus();
       return;
     }
-    if (conSesion && !userName.trim()) {
+    if (!userName.trim()) {
       setError("Escribe tu nombre para seguir.");
       document.getElementById("persona")?.focus();
       return;
@@ -40,13 +38,7 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
     setToma((t) => t + 1);
     window.setTimeout(() => {
       setCerrada(false);
-      if (conSesion) return onStart(userName.trim(), s);
-      try {
-        localStorage.setItem(STARTUP_KEY, s);
-      } catch {
-        // sin almacenamiento local, el nombre se pide después
-      }
-      navigate("/register", { state: { startup: s } });
+      onStart(userName.trim(), s);
     }, 420);
   };
 
@@ -58,12 +50,13 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
             <strong>Startups de Película</strong>
           </header>
           <div className="portada-txt">
-            <h1>Escribe el pitch de tu startup, toma por toma</h1>
+            <h1>Sal con el pitch de tu startup escrito, gratis</h1>
             <p className="bajada">
-              Respondes menos de 40 preguntas cortas, una a la vez, y tu guión se escribe solo. Es el cuaderno de trabajo del libro Pitch de Película.
+              Respondes menos de 40 preguntas cortas, una a la vez, y tu guión se escribe solo. Al terminar lo lees completo y te lo llevas.
             </p>
+            {conSesion ? (
             <form onSubmit={empezar} noValidate>
-              {conSesion && !nombre && (
+              {!nombre && (
                 <>
                   <label htmlFor="persona">¿Cómo te llamas?</label>
                   <input id="persona" value={userName} maxLength={100} autoComplete="name" onChange={(e) => setUserName(e.target.value)} />
@@ -89,19 +82,18 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
               )}
               <div className="fila">
                 <button className="btn" type="submit">
-                  {conSesion ? "Empezar mi pitch" : "Registrarme y empezar"}
+                  Empezar mi pitch
                 </button>
-                {!conSesion && (
-                  <Link className="btn sin" to="/login">
-                    Ya tengo cuenta
-                  </Link>
-                )}
               </div>
             </form>
-            <p className="letra">
-              <b>Escribir los nueve bloques es gratis.</b> {!conSesion && "Te registras con tu nombre y tu correo, y autorizas que te contactemos. "}Para ver e imprimir el pitch completo necesitas el{" "}
-              <a href="https://pitchdepelicula.com">libro</a>.
-            </p>
+            ) : (
+              <>
+                <RegistroForm startup={startupName} setStartup={setStartupName} />
+                <p className="cambio">
+                  ¿Ya tienes cuenta? <Link to="/login">Entrar</Link>
+                </p>
+              </>
+            )}
           </div>
           <Claqueta startup={startupName} bloque={1} escena="El problema" toma={toma} cerrada={cerrada} />
         </div>
@@ -153,7 +145,7 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
             document.getElementById("startup")?.focus({ preventScroll: true });
           }}
         >
-          Empezar por el primero
+          Escribir el mío
         </button>
       </section>
       <Pie />

@@ -3,26 +3,21 @@ import { useSearchParams } from "react-router-dom";
 import { Constructor } from "@/components/Constructor";
 import { HubPage } from "@/components/HubPage";
 import { IsbnGate, isPitchUnlocked } from "@/components/IsbnGate";
-import { LandingPage, STARTUP_KEY } from "@/components/LandingPage";
+import { LandingPage } from "@/components/LandingPage";
 import { PitchView } from "@/components/PitchView";
 import { contexto, textoBloque } from "@/data/guion";
 import { useAuth } from "@/hooks/useAuth";
 import { usePitchStore } from "@/hooks/usePitchStore";
+import { STARTUP_KEY, leerStartup } from "@/lib/startup";
 
 type View = "landing" | "hub" | "editor" | "pitch";
-
-const leerStartup = () => {
-  try {
-    return localStorage.getItem(STARTUP_KEY) || "";
-  } catch {
-    return "";
-  }
-};
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [pitchUnlocked, setPitchUnlocked] = useState(() => isPitchUnlocked());
+  // El pitch completo es gratis; el ISBN del libro solo abre la hoja para imprimir
+  const [lector, setLector] = useState(() => isPitchUnlocked());
+  const pidiendoIsbn = searchParams.get("libro") === "1";
   const { data, isLoading: dataLoading, loadFailed, setUserInfo, setCurrentBlock, getCompletedBlocks, resetData, hasStarted } = usePitchStore();
 
   // La vista sale siempre de la dirección, así el botón "atrás" del navegador funciona
@@ -132,12 +127,24 @@ const Index = () => {
   }
 
   if (currentView === "pitch" && user) {
-    if (!pitchUnlocked) return <IsbnGate onUnlock={() => setPitchUnlocked(true)} onBack={() => navigateTo("hub")} />;
+    if (pidiendoIsbn && !lector) {
+      return (
+        <IsbnGate
+          onUnlock={() => {
+            setLector(true);
+            navigateTo("pitch", undefined, undefined, true);
+          }}
+          onBack={() => navigateTo("pitch", undefined, undefined, true)}
+        />
+      );
+    }
     return (
       <PitchView
         userName={data.userName}
         startupName={data.startupName}
         textos={textos}
+        lector={lector}
+        onPedirLibro={() => setSearchParams({ view: "pitch", libro: "1" })}
         onBack={() => navigateTo("hub")}
         onEditar={(n) => navigateTo("editor", n, "escena")}
       />

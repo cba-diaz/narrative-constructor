@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { ComprarLibro } from "@/components/IsbnGate";
 import { blocks } from "@/data/blocks";
 import { TONOS, acto, palabras, titulo } from "@/data/guion";
 import { useTitulo } from "@/hooks/useTitulo";
@@ -9,6 +10,9 @@ interface PitchViewProps {
   userName: string;
   startupName: string;
   textos: Record<number, string>;
+  /** Ya escribió el ISBN del libro: puede imprimir */
+  lector: boolean;
+  onPedirLibro: () => void;
   onBack: () => void;
   onEditar: (n: number) => void;
 }
@@ -27,7 +31,7 @@ function resumen(texto: string, max = 26) {
   return p.length <= max ? primera : `${p.slice(0, max).join(" ")}...`;
 }
 
-export function PitchView({ userName, startupName, textos, onBack, onEditar }: PitchViewProps) {
+export function PitchView({ userName, startupName, textos, lector, onPedirLibro, onBack, onEditar }: PitchViewProps) {
   const [vista, setVista] = useState<"guion" | "storyboard">("guion");
   const [copia, setCopia] = useState<"" | "si" | "no">("");
   const escritos = blocks.filter((b) => textos[b.numero]?.trim());
@@ -73,18 +77,19 @@ export function PitchView({ userName, startupName, textos, onBack, onEditar }: P
             {faltan ? `${faltan === 1 ? "Falta 1 bloque" : `Faltan ${faltan} bloques`}.` : "Léelo tres veces y cambia lo que no suene a ti."}
           </p>
           <div className="fila">
+            <button className="btn" onClick={copiar} disabled={!total}>
+              {copia === "si" ? "Copiado" : "Copiar mi pitch"}
+            </button>
             <button
-              className="btn"
+              className="btn sin"
               disabled={!total}
               onClick={() => {
+                if (!lector) return onPedirLibro();
                 setVista("guion");
                 window.setTimeout(() => window.print(), 60);
               }}
             >
-              Imprimir o guardar en PDF
-            </button>
-            <button className="btn sin" onClick={copiar} disabled={!total}>
-              {copia === "si" ? "Copiado" : "Copiar el texto"}
+              {lector ? "Imprimir o guardar en PDF" : "Imprimir con mi libro"}
             </button>
           </div>
           <p className="aviso" aria-live="polite">
@@ -98,6 +103,13 @@ export function PitchView({ userName, startupName, textos, onBack, onEditar }: P
               {vista === "guion" ? "Ver como storyboard" : "Ver como guión"}
             </button>
           </div>
+          {!lector && (
+            <div className="final-libro">
+              <h2>Ahora falta contarlo</h2>
+              <p>Pitch de Película explica cada uno de estos bloques con ejemplos de cine, para que tu historia se recuerde.</p>
+              <ComprarLibro />
+            </div>
+          )}
         </div>
 
         {vista === "guion" ? (
