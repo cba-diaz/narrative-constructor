@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
-import { ConsentFields, CONSENT_REQUIRED_ERROR } from "@/components/ConsentFields";
+import { ConsentFields, CONSENT_REQUIRED_ERROR, casillaPendiente } from "@/components/ConsentFields";
 import { BotonGoogle, Clave, Correo } from "@/components/CuentaCampos";
 import { AuthShell, Casilla } from "@/components/IsbnGate";
 import { STARTUP_KEY } from "@/components/LandingPage";
@@ -35,8 +35,9 @@ export default function Register() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [contactAccepted, setContactAccepted] = useState(false);
   const { signUp } = useAuth();
+  const falta = casillaPendiente(consentAccepted, contactAccepted);
 
   const limpiar = (k: string) => setErrors((p) => ({ ...p, [k]: "", general: "" }));
 
@@ -45,16 +46,16 @@ export default function Register() {
     const result = registerSchema.safeParse({ fullName, email, password });
     const errs: Record<string, string> = {};
     if (!result.success) result.error.errors.forEach((x) => (errs[x.path[0] as string] ??= x.message));
-    if (!consentAccepted) errs.consent = CONSENT_REQUIRED_ERROR;
+    if (falta) errs.consent = CONSENT_REQUIRED_ERROR;
     setErrors(errs);
-    const primero = ["fullName", "email", "password"].find((k) => errs[k]) ?? (errs.consent ? "consent-required" : null);
+    const primero = ["fullName", "email", "password"].find((k) => errs[k]) ?? falta;
     if (primero) return document.getElementById(primero)?.focus();
 
     setIsLoading(true);
-    savePendingConsent(marketingOptIn, "registro-email");
+    savePendingConsent("registro-email");
     const { error } = await signUp(email.trim(), password, fullName.trim(), {
       ...(startup ? { startup_name: startup } : {}),
-      pdp_consent: { version: CONSENT_VERSION, marketing: marketingOptIn, accepted_at: new Date().toISOString() },
+      pdp_consent: { version: CONSENT_VERSION, accepted_at: new Date().toISOString() },
     });
     setIsLoading(false);
     if (error) return setErrors({ general: translateAuthError(error.message) });
@@ -62,12 +63,12 @@ export default function Register() {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!consentAccepted) {
+    if (falta) {
       setErrors({ consent: CONSENT_REQUIRED_ERROR });
-      document.getElementById("consent-required")?.focus();
+      document.getElementById(falta)?.focus();
       return;
     }
-    savePendingConsent(marketingOptIn, "registro-google");
+    savePendingConsent("registro-google");
     setIsGoogleLoading(true);
     const { error } = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     setIsGoogleLoading(false);
@@ -91,7 +92,7 @@ export default function Register() {
   return (
     <AuthShell titulo="Crea tu cuenta" startup={startup}>
       <h1>{startup ? `Guardemos el pitch de ${startup}` : "Crea tu cuenta"}</h1>
-      <p className="ayuda">Con tu cuenta puedes parar y seguir después, en cualquier equipo.</p>
+      <p className="ayuda">El constructor es gratis y funciona con registro. Tu pitch queda guardado y puedes seguir después, en cualquier equipo.</p>
       <form onSubmit={handleSubmit} noValidate>
         <Casilla id="fullName" etiqueta="Tu nombre" error={errors.fullName}>
           <input
@@ -124,12 +125,15 @@ export default function Register() {
         />
         <ConsentFields
           accepted={consentAccepted}
-          marketing={marketingOptIn}
+          contact={contactAccepted}
           onAcceptedChange={(v) => {
             setConsentAccepted(v);
             if (v) limpiar("consent");
           }}
-          onMarketingChange={setMarketingOptIn}
+          onContactChange={(v) => {
+            setContactAccepted(v);
+            if (v) limpiar("consent");
+          }}
           error={errors.consent || undefined}
           disabled={isLoading || isGoogleLoading}
         />

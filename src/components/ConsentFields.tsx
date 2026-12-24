@@ -1,21 +1,21 @@
 import { Link } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CONSENT_MARKETING_TEXT } from '@/lib/consent';
+import { CONSENT_CONTACT_TEXT } from '@/lib/consent';
 
 interface ConsentFieldsProps {
   accepted: boolean;
-  marketing: boolean;
+  contact: boolean;
   onAcceptedChange: (value: boolean) => void;
-  onMarketingChange: (value: boolean) => void;
+  onContactChange: (value: boolean) => void;
   error?: string;
   disabled?: boolean;
 }
 
 export function ConsentFields({
   accepted,
-  marketing,
+  contact,
   onAcceptedChange,
-  onMarketingChange,
+  onContactChange,
   error,
   disabled,
 }: ConsentFieldsProps) {
@@ -27,7 +27,7 @@ export function ConsentFields({
           checked={accepted}
           onCheckedChange={(v) => onAcceptedChange(v === true)}
           disabled={disabled}
-          aria-invalid={!!error}
+          aria-invalid={!!error && !accepted}
           className="mt-0.5"
         />
         <label htmlFor="consent-required" className="permiso-txt">
@@ -37,26 +37,30 @@ export function ConsentFields({
           </Link>{' '}
           y autorizo que mi nombre, mi correo, el nombre de mi startup y todo lo que escriba en el
           constructor se usen para crear mi pitch y se guarden también en la plataforma de Pitch de
-          Película (pitchdepelicula.com). <span className="text-muted-foreground">Obligatorio.</span>
+          Película (pitchdepelicula.com).
+        </label>
+      </div>
+      <div className="permiso">
+        <Checkbox
+          id="consent-contact"
+          checked={contact}
+          onCheckedChange={(v) => onContactChange(v === true)}
+          disabled={disabled}
+          aria-invalid={!!error && !contact}
+          className="mt-0.5"
+        />
+        <label htmlFor="consent-contact" className="permiso-txt">
+          {CONSENT_CONTACT_TEXT}
         </label>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-
-      <div className="permiso">
-        <Checkbox
-          id="consent-marketing"
-          checked={marketing}
-          onCheckedChange={(v) => onMarketingChange(v === true)}
-          disabled={disabled}
-          className="mt-0.5"
-        />
-        <label htmlFor="consent-marketing" className="permiso-txt">
-          {CONSENT_MARKETING_TEXT}
-        </label>
-      </div>
     </div>
   );
 }
 
 export const CONSENT_REQUIRED_ERROR =
-  'Para crear tu cuenta necesitas aceptar la Política de Privacidad.';
+  'Para entrar al constructor necesitas aceptar las dos autorizaciones.';
+
+/** La primera casilla que falta marcar, para llevar el foco ahí */
+export const casillaPendiente = (accepted: boolean, contact: boolean) =>
+  !accepted ? 'consent-required' : !contact ? 'consent-contact' : null;

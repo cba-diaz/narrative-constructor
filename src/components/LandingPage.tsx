@@ -89,7 +89,7 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
               )}
               <div className="fila">
                 <button className="btn" type="submit">
-                  Empezar mi pitch
+                  {conSesion ? "Empezar mi pitch" : "Registrarme y empezar"}
                 </button>
                 {!conSesion && (
                   <Link className="btn sin" to="/login">
@@ -99,7 +99,7 @@ export function LandingPage({ onStart, conSesion, nombre, startup }: Props) {
               </div>
             </form>
             <p className="letra">
-              <b>Escribir los nueve bloques es gratis.</b> Para ver e imprimir el pitch completo necesitas el{" "}
+              <b>Escribir los nueve bloques es gratis.</b> {!conSesion && "Te registras con tu nombre y tu correo, y autorizas que te contactemos. "}Para ver e imprimir el pitch completo necesitas el{" "}
               <a href="https://pitchdepelicula.com">libro</a>.
             </p>
           </div>

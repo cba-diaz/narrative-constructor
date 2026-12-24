@@ -1,13 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
 
 // Cambia la versión cada vez que cambie el texto: todos tendrán que aceptar de nuevo.
-export const CONSENT_VERSION = '2026-11-19';
+export const CONSENT_VERSION = '2026-12-24';
 
 export const CONSENT_REQUIRED_TEXT =
   'Leí la Política de Privacidad y autorizo que mi nombre, mi correo, el nombre de mi startup y todo lo que escriba en el constructor se usen para crear mi pitch y se guarden también en la plataforma de Pitch de Película (pitchdepelicula.com).';
 
-export const CONSENT_MARKETING_TEXT =
-  'Quiero recibir por correo novedades de Pitch de Película. Es opcional y puedo darme de baja cuando quiera.';
+export const CONSENT_CONTACT_TEXT =
+  'Autorizo que Sebastián Díaz Mesa y el equipo de Pitch de Película me contacten por correo sobre mi pitch, mi startup y las novedades del libro y sus programas. Puedo pedir que dejen de hacerlo cuando quiera.';
 
 export const PRIVACY_CONTACT_EMAIL = 'hola@kamino.cl';
 
@@ -15,15 +15,13 @@ const PENDING_KEY = 'pdp_pending_consent';
 
 export interface PendingConsent {
   version: string;
-  marketing: boolean;
   source: string;
   at: string;
 }
 
-export function savePendingConsent(marketing: boolean, source: string) {
+export function savePendingConsent(source: string) {
   const pending: PendingConsent = {
     version: CONSENT_VERSION,
-    marketing,
     source,
     at: new Date().toISOString(),
   };
@@ -80,16 +78,15 @@ export function isConsentActive(row: ConsentRow | null) {
   return !!row && !row.revoked_at && row.consent_version === CONSENT_VERSION;
 }
 
-export async function recordConsent(userId: string, marketing: boolean, source: string) {
+export async function recordConsent(userId: string, source: string) {
   const { error } = await consents().insert({
     user_id: userId,
     consent_version: CONSENT_VERSION,
     accepted_privacy: true,
     accepted_central_storage: true,
-    marketing_opt_in: marketing,
-    consent_text: marketing
-      ? `${CONSENT_REQUIRED_TEXT}\n${CONSENT_MARKETING_TEXT}`
-      : CONSENT_REQUIRED_TEXT,
+    // Desde esta versión el contacto por correo es parte de lo que se acepta para entrar
+    marketing_opt_in: true,
+    consent_text: `${CONSENT_REQUIRED_TEXT}\n${CONSENT_CONTACT_TEXT}`,
     source,
     user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : null,
   });

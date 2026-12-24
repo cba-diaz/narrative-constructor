@@ -96,8 +96,13 @@ export default function Privacy() {
             <p>
               Para darte acceso a tu cuenta y guardar tu pitch mientras lo construyes. Para tener
               una copia en la plataforma de Pitch de Película (pitchdepelicula.com), desde donde
-              damos soporte a los lectores y mejoramos el método. Y solo si marcaste la casilla
-              opcional, para enviarte novedades del libro por correo.
+              damos soporte a los lectores y mejoramos el método. Y para contactarte por correo sobre tu
+              pitch, tu startup y las novedades del libro y sus programas.
+            </p>
+            <p>
+              Para usar el constructor te pedimos dos autorizaciones: una para guardar tus datos y
+              otra para contactarte. Si más adelante no quieres recibir correos, escríbenos a{' '}
+              {PRIVACY_CONTACT_EMAIL} y dejamos de enviártelos sin cerrar tu cuenta.
             </p>
             <p>
               La base es tu consentimiento. No vendemos tus datos ni los entregamos a otras
@@ -110,6 +115,19 @@ export default function Privacy() {
               En la base de datos de startupsdepelicula.com y en la de pitchdepelicula.com. Ambas
               funcionan sobre Lovable Cloud, un servicio de infraestructura que puede alojar los
               datos en servidores fuera de Chile.
+            </p>
+          </Section>
+
+          <Section title="Cuándo interviene la inteligencia artificial">
+            <p>
+              Solo cuando tocas "Pedir otra versión a la IA". En ese momento enviamos las respuestas
+              de ese bloque y los datos de su protagonista a un modelo que funciona en Cloudflare.
+              Si Cloudflare no responde, los enviamos a un modelo de Google a través de Lovable. No
+              enviamos tu nombre de usuario ni tu correo. Si no usas ese botón, nada de lo que
+              escribes pasa por una IA.
+            </p>
+            <p>
+              Para aplicar el tope de 20 versiones por día guardamos cuántas pediste en la fecha.
             </p>
           </Section>
 
@@ -142,7 +160,7 @@ export default function Privacy() {
                 <>
                   <p className="text-sm text-muted-foreground">
                     Lo diste el {new Date(consent!.accepted_at).toLocaleDateString('es-CL')}
-                    {consent!.marketing_opt_in ? ', incluyendo novedades por correo.' : '.'}
+                    {consent!.marketing_opt_in ? ', incluyendo el contacto por correo.' : '.'}
                   </p>
                   <Button variant="outline" onClick={handleRevoke} disabled={revoking}>
                     {revoking ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Retirar mi consentimiento'}

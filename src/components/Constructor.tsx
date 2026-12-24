@@ -20,7 +20,7 @@ import {
 } from "@/data/guion";
 import { usePitchStore } from "@/hooks/usePitchStore";
 import { useTitulo } from "@/hooks/useTitulo";
-import { generateBlockDraft } from "@/lib/generateBlockDraft";
+import { LimiteDiario, generateBlockDraft } from "@/lib/generateBlockDraft";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -176,7 +176,6 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
                 Object.fromEntries(Object.entries(data.sections[numero]?.exercises || {}).filter(([k]) => !k.endsWith(ARMADO))),
                 block,
                 numero > 1 ? (getProtagonistData() as Parameters<typeof generateBlockDraft>[3]) : undefined,
-                0,
               )
             }
             irPaso={irPaso}
@@ -371,7 +370,7 @@ function Escena({
   const [borrado, setBorrado] = useState(false);
   const [anterior, setAnterior] = useState<string | null>(null);
   const [propuesta, setPropuesta] = useState<string | null>(null);
-  const [estado, setEstado] = useState<"" | "pidiendo" | "fallo">("");
+  const [estado, setEstado] = useState<"" | "pidiendo" | "fallo" | "tope">("");
   const visible = borrado ? "" : texto;
   const n = palabras(visible);
   const desactualizado = !sinEditar && !!armado && !!ultimoArmado && armado !== ultimoArmado;
@@ -411,8 +410,8 @@ function Escena({
       if (!t.trim()) throw new Error("vacío");
       setPropuesta(t.trim());
       setEstado("");
-    } catch {
-      if (vivo.current) setEstado("fallo");
+    } catch (e) {
+      if (vivo.current) setEstado(e instanceof LimiteDiario ? "tope" : "fallo");
     }
   };
 
@@ -524,10 +523,11 @@ function Escena({
             {estado === "pidiendo" && <Loader2 size={16} className="gira" aria-hidden="true" />}
             {estado === "pidiendo" ? "Escribiendo otra versión" : "Pedir otra versión a la IA"}
           </b>
-          <span>Envía las respuestas de este bloque a un modelo de Google. Tu texto no cambia hasta que tú lo decidas.</span>
+          <span>Envía las respuestas de este bloque a un modelo de IA en Cloudflare o Google. Tu texto no cambia hasta que tú lo decidas.</span>
         </button>
         <p className="aviso" aria-live="polite">
           {estado === "fallo" && "La IA no respondió. Tu texto sigue igual y puedes continuar sin ella."}
+          {estado === "tope" && "Ya usaste tus 20 versiones de hoy. Mañana puedes pedir más; tu texto sigue igual."}
         </p>
         {def.extras.map((g, k) => {
           const hechas = g.preguntas.filter((q) => respondida(q, c)).length;
