@@ -1,225 +1,147 @@
-import { useMemo } from "react";
-import { blocks } from "@/data/blocks";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, Copy, Download, Pencil, Clock, FileText, Check } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { StoryboardPitch } from "@/components/StoryboardPitch";
+import { ArrowLeft } from "lucide-react";
+import { blocks } from "@/data/blocks";
+import { TONOS, acto, palabras, titulo } from "@/data/guion";
+import { useTitulo } from "@/hooks/useTitulo";
+import { cn } from "@/lib/utils";
 
 interface PitchViewProps {
   userName: string;
   startupName: string;
-  blockContents: Record<number, string>;
+  textos: Record<number, string>;
   onBack: () => void;
-  onEditBlock: (blockNumber: number) => void;
+  onEditar: (n: number) => void;
 }
 
-export function PitchView({ userName, startupName, blockContents, onBack, onEditBlock }: PitchViewProps) {
-  const [copied, setCopied] = useState(false);
-  const { toast } = useToast();
+const POR_MINUTO = 140;
 
-  const totalWords = useMemo(() => {
-    return Object.values(blockContents)
-      .join(" ")
-      .split(/\s+/)
-      .filter((word) => word.length > 0).length;
-  }, [blockContents]);
+function resumen(texto: string, max = 26) {
+  const t = texto.replace(/\s+/g, " ").trim();
+  const frases = t.match(/.+?[.!?](?=\s|$)/g) ?? [t];
+  let primera = frases[0];
+  for (const f of frases.slice(1)) {
+    if (palabras(primera + f) > 20) break;
+    primera += f;
+  }
+  const p = primera.split(" ");
+  return p.length <= max ? primera : `${p.slice(0, max).join(" ")}...`;
+}
 
-  const readingTime = useMemo(() => {
-    return Math.ceil(totalWords / 150);
-  }, [totalWords]);
+export function PitchView({ userName, startupName, textos, onBack, onEditar }: PitchViewProps) {
+  const [vista, setVista] = useState<"guion" | "storyboard">("guion");
+  const [copia, setCopia] = useState<"" | "si" | "no">("");
+  const escritos = blocks.filter((b) => textos[b.numero]?.trim());
+  const faltan = 9 - escritos.length;
+  const total = escritos.reduce((t, b) => t + palabras(textos[b.numero]), 0);
+  const segundos = Math.round((total / POR_MINUTO) * 60);
+  const minutos = Math.round(segundos / 30) / 2;
+  const duracion = segundos < 60 ? "menos de un minuto" : minutos === 1 ? "cerca de 1 minuto" : `cerca de ${String(minutos).replace(".", ",")} minutos`;
+  useTitulo("Mi pitch");
 
-  const completedBlocksCount = Object.values(blockContents).filter((c) => c && c.trim().length > 0).length;
+  const plano = () => [startupName, ...escritos.map((b) => textos[b.numero].trim()), "Escrito con Pitch de Película, pitchdepelicula.com"].join("\n\n");
 
-  const generatePlainText = () => {
-    let text = `${startupName.toUpperCase()}\n\n`;
-
-    blocks.forEach((block) => {
-      const content = blockContents[block.numero];
-      if (content && content.trim()) {
-        text += `${content.trim()}\n\n`;
-      }
-    });
-
-    text += `---\nCreado con Pitch de Película\npitchdepelicula.com`;
-
-    return text;
-  };
-
-  const handleCopy = async () => {
+  const copiar = async () => {
     try {
-      await navigator.clipboard.writeText(generatePlainText());
-      setCopied(true);
-      toast({
-        title: "✓ Copiado al portapapeles",
-        duration: 2000,
-      });
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(plano());
+      setCopia("si");
     } catch {
-      toast({
-        title: "Error al copiar",
-        description: "Intenta de nuevo",
-        variant: "destructive",
-      });
+      setCopia("no");
     }
+    window.setTimeout(() => setCopia(""), 3000);
   };
 
-  const handleDownloadTXT = () => {
-    const text = generatePlainText();
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+  const descargar = () => {
+    const url = URL.createObjectURL(new Blob([plano()], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${startupName.toLowerCase().replace(/\s+/g, "-")}-pitch.txt`;
-    document.body.appendChild(a);
+    a.download = `${startupName.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}-pitch.txt`;
     a.click();
-    document.body.removeChild(a);
     URL.revokeObjectURL(url);
-
-    toast({
-      title: "✓ Descargado",
-      description: `${startupName}-pitch.txt`,
-      duration: 2000,
-    });
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="pdp-view-top">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" />
-            <span className="hidden sm:inline">Volver al hub</span>
+    <div className="noche final">
+      <div className="ancho final-in">
+        <div className="final-txt">
+          <button className="btn liso volver" onClick={onBack}>
+            <ArrowLeft size={18} />
+            Volver a mis bloques
           </button>
-
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleCopy}>
-              {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-              {copied ? "Copiado" : "Copiar"}
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleDownloadTXT}>
-              <Download className="w-4 h-4 mr-2" />
-              TXT
-            </Button>
+          <h1>{faltan ? "Así va tu guión" : "Tu guión está listo para ensayar"}</h1>
+          <p>
+            {total ? `Dura ${duracion} en voz alta. ` : ""}
+            {faltan ? `${faltan === 1 ? "Falta 1 bloque" : `Faltan ${faltan} bloques`}.` : "Léelo tres veces y cambia lo que no suene a ti."}
+          </p>
+          <div className="fila">
+            <button
+              className="btn"
+              disabled={!total}
+              onClick={() => {
+                setVista("guion");
+                window.setTimeout(() => window.print(), 60);
+              }}
+            >
+              Imprimir o guardar en PDF
+            </button>
+            <button className="btn sin" onClick={copiar} disabled={!total}>
+              {copia === "si" ? "Copiado" : "Copiar el texto"}
+            </button>
           </div>
-        </div>
-      </header>
-
-      {/* Content */}
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        {/* Title Section */}
-        <div className="text-center mb-10 animate-fade-in">
-          <p className="pdp-view-pre">Startups de Película presenta</p>
-          <h1 className="pdp-view-titulo">{startupName}</h1>
-          <p className="pdp-view-credito">Un pitch de {userName}</p>
-
-          {/* Stats */}
-          <div className="pdp-view-stats">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <FileText className="w-4 h-4" />
-              <span>~{totalWords} palabras</span>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Clock className="w-4 h-4" />
-              <span>{readingTime} min de lectura</span>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Check className="w-4 h-4" />
-              <span>{completedBlocksCount}/9 bloques</span>
-            </div>
+          <p className="aviso" aria-live="polite">
+            {copia === "no" && "El navegador no dejó copiar. Usa la descarga de texto."}
+          </p>
+          <div className="final-mas">
+            <button className="enlace" onClick={descargar} disabled={!total}>
+              Descargar como texto
+            </button>
+            <button className="enlace" onClick={() => setVista(vista === "guion" ? "storyboard" : "guion")}>
+              {vista === "guion" ? "Ver como storyboard" : "Ver como guión"}
+            </button>
           </div>
         </div>
 
-        <StoryboardPitch blockContents={blockContents} onEditBlock={onEditBlock} />
-
-        <div className="mx-auto max-w-3xl">
-          {/* Pitch Content */}
-          <div className="mb-6 border-b border-border pb-4">
-            <p className="eyebrow text-primary">Versión completa</p>
-            <h2 className="mt-1 text-2xl text-foreground">El pitch en texto</h2>
-          </div>
-          <div className="space-y-6">
-            {blocks.map((block) => {
-              const content = blockContents[block.numero];
-              const hasContent = content && content.trim().length > 0;
-
+        {vista === "guion" ? (
+          <article className="hoja guion">
+            <header>
+              <h2>{startupName}</h2>
+              <p>Un pitch de {userName}</p>
+            </header>
+            {blocks.map((b) => {
+              const t = textos[b.numero]?.trim();
               return (
-                <div
-                  key={block.numero}
-                  className="card-elevated p-6 animate-fade-in group"
-                  style={{ animationDelay: `${block.numero * 50}ms` }}
-                >
-                  {/* Block Header */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-primary/10 text-primary">
-                        {block.numero}. {block.nombre}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => onEditBlock(block.numero)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-muted rounded-lg"
-                      title="Editar bloque"
-                    >
-                      <Pencil className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                  </div>
-
-                  {/* Content */}
-                  {hasContent ? (
-                    <p className="text-foreground whitespace-pre-wrap leading-relaxed">{content}</p>
-                  ) : (
-                    <div className="py-4 text-center">
-                      <p className="text-muted-foreground italic mb-3">Este bloque aún no está completo</p>
-                      <Button variant="outline" size="sm" onClick={() => onEditBlock(block.numero)}>
-                        Completar bloque
-                      </Button>
-                    </div>
+                <section key={b.numero} className={cn(!t && "falta")}>
+                  {b.numero % 3 === 1 && (
+                    <p className="guion-acto">
+                      Acto {acto(b.numero)}, {TONOS[acto(b.numero)].toLowerCase()}
+                    </p>
                   )}
-                </div>
+                  <h3>
+                    <span>
+                      {b.numero}. {titulo(b.nombre)}
+                    </span>
+                    <button className="enlace" onClick={() => onEditar(b.numero)} aria-label={`${t ? "Editar" : "Escribir"} ${titulo(b.nombre)}`}>
+                      {t ? "Editar" : "Escribir"}
+                    </button>
+                  </h3>
+                  {t && <p className="guion-texto">{t}</p>}
+                </section>
               );
             })}
+            <footer>Escrito con Pitch de Película, pitchdepelicula.com</footer>
+          </article>
+        ) : (
+          <div className="cuadros">
+            {blocks.map((b) => (
+              <button key={b.numero} className="cuadro" onClick={() => onEditar(b.numero)}>
+                <b>
+                  {b.numero}. {titulo(b.nombre)}
+                </b>
+                <span>{textos[b.numero]?.trim() ? resumen(textos[b.numero]) : "Este cuadro espera su escena."}</span>
+              </button>
+            ))}
           </div>
-
-          {/* Footer CTA */}
-          <div className="mt-12 text-center card-elevated p-8">
-            <h2 className="text-xl font-bold text-foreground mb-2">
-              Tu pitch está {completedBlocksCount === 9 ? "listo" : "casi listo"}
-            </h2>
-            <p className="text-muted-foreground mb-6">
-              {completedBlocksCount === 9
-                ? "Léelo en voz alta. Practica hasta que fluya."
-                : `Te faltan ${9 - completedBlocksCount} bloques por completar.`}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button size="lg" className="btn-primary-gradient" onClick={handleCopy}>
-                <Copy className="w-5 h-5 mr-2" />
-                Copiar al portapapeles
-              </Button>
-              <Button variant="outline" size="lg" onClick={handleDownloadTXT}>
-                <Download className="w-5 h-5 mr-2" />
-                Descargar como TXT
-              </Button>
-            </div>
-          </div>
-
-          {/* Attribution */}
-          <div className="mt-8 text-center">
-            <a
-              href="https://pitchdepelicula.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-muted-foreground hover:text-primary transition-colors"
-            >
-              Creado con Pitch de Película — pitchdepelicula.com
-            </a>
-          </div>
-        </div>
-      </main>
+        )}
+      </div>
     </div>
   );
 }

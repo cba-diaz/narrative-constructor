@@ -1,285 +1,151 @@
 import { useState } from "react";
-import { AuthShell } from "@/components/IsbnGate";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { ArrowRight, Loader2, Sparkles, MailCheck } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
-import { lovable } from "@/integrations/lovable";
-import { translateAuthError } from "@/lib/translateAuthError";
 import { ConsentFields, CONSENT_REQUIRED_ERROR } from "@/components/ConsentFields";
+import { BotonGoogle, Clave, Correo } from "@/components/CuentaCampos";
+import { AuthShell, Casilla } from "@/components/IsbnGate";
+import { STARTUP_KEY } from "@/components/LandingPage";
+import { useAuth } from "@/hooks/useAuth";
+import { lovable } from "@/integrations/lovable";
 import { CONSENT_VERSION, savePendingConsent } from "@/lib/consent";
+import { translateAuthError } from "@/lib/translateAuthError";
 
-const registerSchema = z
-  .object({
-    fullName: z.string().trim().min(2, { message: "El nombre debe tener al menos 2 caracteres" }).max(100),
-    email: z.string().trim().email({ message: "Introduce un email válido" }).max(255),
-    password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres" }).max(72),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirmPassword"],
-  });
+const registerSchema = z.object({
+  fullName: z.string().trim().min(2, { message: "Escribe tu nombre." }).max(100),
+  email: z.string().trim().email({ message: "Revisa el correo, le falta algo." }).max(255),
+  password: z.string().min(6, { message: "Usa al menos 6 caracteres." }).max(72),
+});
+
+const guardado = () => {
+  try {
+    return localStorage.getItem(STARTUP_KEY) || "";
+  } catch {
+    return "";
+  }
+};
 
 export default function Register() {
+  const { state } = useLocation();
+  const startup: string = state?.startup || guardado();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
-  const { signUp, signInWithGoogle } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
+  const { signUp } = useAuth();
+
+  const limpiar = (k: string) => setErrors((p) => ({ ...p, [k]: "", general: "" }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrors({});
-
-    const result = registerSchema.safeParse({ fullName, email, password, confirmPassword });
-    if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
-      result.error.errors.forEach((err) => {
-        const field = err.path[0] as string;
-        fieldErrors[field] = err.message;
-      });
-      if (!consentAccepted) fieldErrors.consent = CONSENT_REQUIRED_ERROR;
-      setErrors(fieldErrors);
-      return;
-    }
-
-    if (!consentAccepted) {
-      setErrors({ consent: CONSENT_REQUIRED_ERROR });
-      return;
-    }
+    const result = registerSchema.safeParse({ fullName, email, password });
+    const errs: Record<string, string> = {};
+    if (!result.success) result.error.errors.forEach((x) => (errs[x.path[0] as string] ??= x.message));
+    if (!consentAccepted) errs.consent = CONSENT_REQUIRED_ERROR;
+    setErrors(errs);
+    const primero = ["fullName", "email", "password"].find((k) => errs[k]) ?? (errs.consent ? "consent-required" : null);
+    if (primero) return document.getElementById(primero)?.focus();
 
     setIsLoading(true);
     savePendingConsent(marketingOptIn, "registro-email");
     const { error } = await signUp(email.trim(), password, fullName.trim(), {
-      pdp_consent: {
-        version: CONSENT_VERSION,
-        marketing: marketingOptIn,
-        accepted_at: new Date().toISOString(),
-      },
+      ...(startup ? { startup_name: startup } : {}),
+      pdp_consent: { version: CONSENT_VERSION, marketing: marketingOptIn, accepted_at: new Date().toISOString() },
     });
     setIsLoading(false);
-
-    if (error) {
-      toast({
-        title: "Error al registrarse",
-        description: translateAuthError(error.message),
-        variant: "destructive",
-      });
-      return;
-    }
-
+    if (error) return setErrors({ general: translateAuthError(error.message) });
     setEmailSent(true);
   };
 
   const handleGoogleSignIn = async () => {
     if (!consentAccepted) {
       setErrors({ consent: CONSENT_REQUIRED_ERROR });
+      document.getElementById("consent-required")?.focus();
       return;
     }
     savePendingConsent(marketingOptIn, "registro-google");
     setIsGoogleLoading(true);
-    const { error } = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
+    const { error } = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     setIsGoogleLoading(false);
-
-    if (error) {
-      toast({
-        title: "Error al registrarse con Google",
-        description: translateAuthError(error.message),
-        variant: "destructive",
-      });
-    }
+    if (error) setErrors({ general: translateAuthError(error.message) });
   };
 
+  if (emailSent) {
+    return (
+      <AuthShell titulo="Revisa tu correo" startup={startup}>
+        <h1>Revisa tu correo</h1>
+        <p className="ayuda">
+          Te enviamos un enlace a <b>{email}</b>. Ábrelo y sigues directo con la primera pregunta. Si no llega en unos minutos, mira en la carpeta de spam.
+        </p>
+        <Link to="/login" className="btn sin">
+          Ya lo confirmé, entrar
+        </Link>
+      </AuthShell>
+    );
+  }
+
   return (
-    <AuthShell escena="Casting" toma="01">
-      <div className="pdp-auth-card">
-        {emailSent ? (
-          <div className="text-center py-6">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-              <MailCheck className="w-8 h-8 text-primary" />
-            </div>
-            <h2 className="text-2xl font-bold text-foreground mb-3">Revisa tu email</h2>
-            <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
-              Hemos enviado un enlace de confirmación a <span className="font-medium text-foreground">{email}</span>.
-              Confirma tu cuenta antes de continuar.
-            </p>
-            <Button variant="outline" onClick={() => navigate("/login")} className="w-full h-12">
-              Ir a iniciar sesión
-            </Button>
-          </div>
-        ) : (
-          <>
-            <div className="mb-8">
-              <div className="tag-label mb-5">
-                <Sparkles className="w-4 h-4" />
-                Crea tu cuenta
-              </div>
-              <h2 className="text-2xl font-bold text-foreground mb-2">Únete a Pitch de Película</h2>
-              <p className="text-muted-foreground">Construye tu pitch de inversión paso a paso</p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Nombre completo</Label>
-                <Input
-                  id="fullName"
-                  type="text"
-                  placeholder="María García"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className={errors.fullName ? "border-destructive" : ""}
-                  disabled={isLoading}
-                  autoComplete="name"
-                />
-                {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value.replace(/[^\x20-\x7E@.+\-_]/g, ""))}
-                  className={errors.email ? "border-destructive" : ""}
-                  disabled={isLoading}
-                  autoComplete="email"
-                />
-                {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="password">Contraseña</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={errors.password ? "border-destructive" : ""}
-                  disabled={isLoading}
-                  autoComplete="new-password"
-                />
-                {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={errors.confirmPassword ? "border-destructive" : ""}
-                  disabled={isLoading}
-                  autoComplete="new-password"
-                />
-                {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
-              </div>
-
-              <ConsentFields
-                accepted={consentAccepted}
-                marketing={marketingOptIn}
-                onAcceptedChange={(v) => {
-                  setConsentAccepted(v);
-                  if (v) setErrors((prev) => ({ ...prev, consent: "" }));
-                }}
-                onMarketingChange={setMarketingOptIn}
-                error={errors.consent || undefined}
-                disabled={isLoading || isGoogleLoading}
-              />
-
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full btn-primary-gradient text-base h-12"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Creando cuenta...
-                  </>
-                ) : (
-                  <>
-                    Crear cuenta
-                    <ArrowRight className="w-5 h-5 ml-2" />
-                  </>
-                )}
-              </Button>
-            </form>
-
-            <div className="relative my-6">
-              <Separator />
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-sm text-muted-foreground">
-                o regístrate con
-              </span>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full h-12"
-              onClick={handleGoogleSignIn}
-              disabled={isLoading || isGoogleLoading}
-            >
-              {isGoogleLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
-                  </svg>
-                  Continuar con Google
-                </>
-              )}
-            </Button>
-
-            <div className="mt-6 text-center">
-              <p className="text-muted-foreground">
-                ¿Ya tienes cuenta?{" "}
-                <Link to="/login" className="text-primary font-medium hover:underline">
-                  Inicia sesión
-                </Link>
-              </p>
-            </div>
-          </>
+    <AuthShell titulo="Crea tu cuenta" startup={startup}>
+      <h1>{startup ? `Guardemos el pitch de ${startup}` : "Crea tu cuenta"}</h1>
+      <p className="ayuda">Con tu cuenta puedes parar y seguir después, en cualquier equipo.</p>
+      <form onSubmit={handleSubmit} noValidate>
+        <Casilla id="fullName" etiqueta="Tu nombre" error={errors.fullName}>
+          <input
+            id="fullName"
+            value={fullName}
+            autoComplete="name"
+            aria-invalid={!!errors.fullName}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              limpiar("fullName");
+            }}
+          />
+        </Casilla>
+        <Correo
+          valor={email}
+          error={errors.email}
+          cambiar={(v) => {
+            setEmail(v);
+            limpiar("email");
+          }}
+        />
+        <Clave
+          valor={password}
+          error={errors.password}
+          nueva
+          cambiar={(v) => {
+            setPassword(v);
+            limpiar("password");
+          }}
+        />
+        <ConsentFields
+          accepted={consentAccepted}
+          marketing={marketingOptIn}
+          onAcceptedChange={(v) => {
+            setConsentAccepted(v);
+            if (v) limpiar("consent");
+          }}
+          onMarketingChange={setMarketingOptIn}
+          error={errors.consent || undefined}
+          disabled={isLoading || isGoogleLoading}
+        />
+        {errors.general && (
+          <p className="error" role="alert">
+            {errors.general}
+          </p>
         )}
-      </div>
+        <button type="submit" className="btn ancho-total" disabled={isLoading}>
+          {isLoading ? "Creando tu cuenta" : "Crear cuenta y empezar"}
+        </button>
+        <BotonGoogle onClick={handleGoogleSignIn} cargando={isGoogleLoading} />
+      </form>
+      <p className="cambio">
+        ¿Ya tienes cuenta? <Link to="/login">Entrar</Link>
+      </p>
     </AuthShell>
   );
 }
