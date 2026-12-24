@@ -10,42 +10,86 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
+      data_consents: {
+        Row: {
+          accepted_at: string
+          accepted_central_storage: boolean
+          accepted_privacy: boolean
+          consent_text: string
+          consent_version: string
+          id: string
+          marketing_opt_in: boolean
+          revoked_at: string | null
+          source: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          accepted_central_storage: boolean
+          accepted_privacy: boolean
+          consent_text: string
+          consent_version: string
+          id?: string
+          marketing_opt_in?: boolean
+          revoked_at?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          accepted_central_storage?: boolean
+          accepted_privacy?: boolean
+          consent_text?: string
+          consent_version?: string
+          id?: string
+          marketing_opt_in?: boolean
+          revoked_at?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       pitch_data: {
         Row: {
-          blocks: Json
+          blocks: NonNullable<Json>
           created_at: string
           current_block: number
           id: string
-          pitch_kit: Json
-          sections: Json
+          pitch_kit: NonNullable<Json>
+          sections: NonNullable<Json>
           startup_name: string
           updated_at: string
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
-          blocks?: Json
+          blocks?: NonNullable<Json>
           created_at?: string
           current_block?: number
           id?: string
-          pitch_kit?: Json
-          sections?: Json
+          pitch_kit?: NonNullable<Json>
+          sections?: NonNullable<Json>
           startup_name?: string
           updated_at?: string
           user_id: string
           user_name?: string
         }
         Update: {
-          blocks?: Json
+          blocks?: NonNullable<Json>
           created_at?: string
           current_block?: number
           id?: string
-          pitch_kit?: Json
-          sections?: Json
+          pitch_kit?: NonNullable<Json>
+          sections?: NonNullable<Json>
           startup_name?: string
           updated_at?: string
           user_id?: string
@@ -62,6 +106,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -87,6 +132,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -101,11 +147,31 @@ export type Database = {
         }
         Relationships: []
       }
+      uso_ia: {
+        Row: {
+          dia: string
+          user_id: string
+          usos: number
+        }
+        ComputedFields: never
+        Insert: {
+          dia: string
+          user_id: string
+          usos?: number
+        }
+        Update: {
+          dia?: string
+          user_id?: string
+          usos?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      devolver_ia: { Args: { p_user: string }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -113,6 +179,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      usar_ia: { Args: { p_limite: number; p_user: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
