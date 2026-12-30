@@ -12,6 +12,10 @@ const TEXTOS = {
     titulo: "¿Tienes una presentación pronto?",
     texto: "Ensaya con Sebastián Díaz, autor del libro. Los primeros 15 minutos son gratis.",
   },
+  avance: {
+    titulo: "Ensáyalo con Sebastián Díaz",
+    texto: "No tienes que terminarlo para empezar a ensayar. En 15 minutos gratis ven tu fecha, tu público y qué le falta a tu pitch.",
+  },
   final: {
     titulo: "Ensáyalo con Sebastián Díaz",
     texto: "Tu guión ya está escrito, ahora hay que decirlo frente a alguien. En 15 minutos gratis ven tu fecha, tu público y qué le falta a tu pitch.",
@@ -29,7 +33,7 @@ export function HiPitch({ lugar, principal }: { lugar: keyof typeof TEXTOS; prin
         <a className={cn("btn", !principal && "sin")} href={AGENDA} target="_blank" rel="noopener noreferrer">
           Agendar 15 minutos gratis
         </a>
-        <a className="btn liso" href={sitio(lugar)} target="_blank" rel="noopener">
+        <a className="btn liso" href={sitio(lugar === "avance" ? "final" : lugar)} target="_blank" rel="noopener">
           Conocer HiPitch
         </a>
       </div>

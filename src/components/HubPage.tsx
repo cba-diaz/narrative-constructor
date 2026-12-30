@@ -41,11 +41,12 @@ export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onRes
   const sigue = blocks.find((b) => !terminados.includes(b.numero));
   const { hechas, total } = avance(c);
   const nombreSigue = sigue ? titulo(sigue.nombre) : "";
+  const sinResponder = total - hechas;
   const nada = !hechas && !terminados.length;
   const estado = (n: number) => {
     const qs = visibles(n, c);
     const r = qs.filter((q) => respondida(q, c)).length;
-    if (terminados.includes(n)) return "Listo";
+    if (terminados.includes(n)) return r < qs.length ? `Listo, ${qs.length - r} sin responder` : "Listo";
     return r ? `${r} de ${qs.length} preguntas` : `${qs.length} preguntas`;
   };
 
@@ -58,10 +59,10 @@ export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onRes
 
         <section className="tablero-top">
           <div>
-            <h1>{sigue ? (nada ? "Empecemos por el problema" : `Sigue con ${nombreSigue.toLowerCase()}`) : "Tu pitch está completo"}</h1>
+            <h1>{sigue ? (nada ? "Empecemos por el problema" : `Sigue con ${nombreSigue.toLowerCase()}`) : sinResponder ? "Tu pitch ya tiene sus nueve bloques" : "Tu pitch está completo"}</h1>
             <p className="bajada">
               {!sigue
-                ? "Léelo en voz alta tres veces antes de presentarlo."
+                ? `${sinResponder ? `${sinResponder === 1 ? "Quedó 1 pregunta" : `Quedaron ${sinResponder} preguntas`} sin responder. Complétalas si te sirven. ` : ""}Léelo en voz alta tres veces antes de presentarlo.`
                 : nada
                   ? "Son preguntas cortas y puedes saltar las que no sepas."
                   : terminados.length

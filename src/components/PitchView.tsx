@@ -145,7 +145,7 @@ export function PitchView({ userName, startupName, apertura, textos, lector, onP
         </div>
 
         <aside className="final-venta" aria-label="Qué sigue">
-          <HiPitch lugar="final" principal />
+          <HiPitch lugar={faltan ? "avance" : "final"} principal />
           {!lector && (
             <div className="final-libro">
               <h2>¿Quieres el método completo?</h2>

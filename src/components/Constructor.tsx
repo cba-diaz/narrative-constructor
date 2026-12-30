@@ -9,10 +9,11 @@ import {
   Pregunta,
   armarBloque,
   textoBloque,
-  bloqueGuion,
   contexto,
   crecimiento,
+  extrasDe,
   palabras,
+  pendientes,
   relacion,
   respondida,
   respuestasVisibles,
@@ -36,8 +37,8 @@ interface Props {
 
 export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Props) {
   const { data, saveStatus, setExerciseData, setBlockContent, saveToPitchKit } = usePitchStore();
-  const c = useMemo(() => contexto(data.startupName, data.sections), [data.startupName, data.sections]);
-  const def = bloqueGuion(numero);
+  const c = useMemo(() => contexto(data.startupName, data.sections, data.userName), [data.startupName, data.sections, data.userName]);
+  const extras = extrasDe(numero, c);
   const block = blocks[numero - 1];
   const nombre = titulo(block.nombre);
   const qs = visibles(numero, c);
@@ -55,7 +56,7 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
   }, [paso]);
 
   const extra = paso?.match(/^x(\d+)-(\d+)$/);
-  const grupo = extra ? def.extras[Number(extra[1])] : undefined;
+  const grupo = extra ? extras[Number(extra[1])] : undefined;
   const enEscena = paso === "escena" || (!!extra && !grupo);
   const total = grupo ? grupo.preguntas.length : qs.length;
   const i = grupo ? Math.min(Number(extra![2]), total - 1) : Math.min(Math.max(Number(paso) || 1, 1), total) - 1;
@@ -371,7 +372,8 @@ function Escena({
   tituloRef: React.RefObject<HTMLHeadingElement>;
 }) {
   const block = blocks[numero - 1];
-  const def = bloqueGuion(numero);
+  const extras = extrasDe(numero, c);
+  const faltan = pendientes(numero, c);
   const armado = armarBloque(numero, c);
   // Si nunca editó el texto, siempre se muestra el que sale de sus respuestas
   const sinEditar = !escrito.trim() || escrito === ultimoArmado;
@@ -440,7 +442,9 @@ function Escena({
 
   const largo =
     n < block.palabrasMin
-      ? `${n} palabras. El libro sugiere entre ${block.palabrasMin} y ${block.palabrasMax}, pero puedes seguir así.`
+      ? faltan
+        ? `${n} palabras. ${faltan === 1 ? "Te queda 1 pregunta que puede" : `Te quedan ${faltan} preguntas que pueden`} sumarle detalle, si quieres.`
+        : `${n} palabras. Respondiste todo, y corto también funciona. Si quieres más detalle, puedes llegar hasta ${block.palabrasMax}.`
       : n > block.palabrasMax
         ? `${n} palabras. El libro sugiere hasta ${block.palabrasMax}. Si puedes, corta alguna frase.`
         : `${n} palabras. Es un buen largo.`;
@@ -544,7 +548,7 @@ function Escena({
           {estado === "datos" && "La IA cambió cifras o fechas tuyas, así que descartamos su versión. Tu texto sigue igual."}
           {estado === "tope" && "Ya usaste tus 20 versiones de hoy. Mañana puedes pedir más; tu texto sigue igual."}
         </p>
-        {def.extras.map((g, k) => {
+        {extras.map((g, k) => {
           const hechas = g.preguntas.filter((q) => respondida(q, c)).length;
           return (
             <button key={g.nombre} className="tarea" onClick={() => irPaso(`x${k}-0`)}>
