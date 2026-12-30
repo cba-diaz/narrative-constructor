@@ -52,7 +52,7 @@ export const blocks: Block[] = [
       "Términos abstractos ('ineficiencias del mercado')",
       "Problemas genéricos ('falta de digitalización')"
     ],
-    ejemplo: "Carlos tiene 24 años y vive en Medellín. Trabaja como mesero ganando el mínimo. Quiere ser técnico en refrigeración industrial porque vio que pagan tres veces más. El problema es que el curso presencial cuesta 8 millones de pesos y dura 18 meses. Carlos no puede dejar de trabajar. No tiene ahorros. Y las empresas que buscan técnicos no pueden esperar año y medio.\n\nEn Colombia hay 47,000 vacantes técnicas sin llenar. Las empresas pierden contratos por falta de personal. Los jóvenes como Carlos pierden oportunidades por falta de acceso."
+    ejemplo: "Carlos tiene 24 años y vive en Medellín. Trabaja como mesero ganando el mínimo. Quiere ser técnico en refrigeración industrial porque vio que pagan tres veces más. El problema es que el curso presencial cuesta 8 millones de pesos y dura 18 meses. Carlos no puede dejar de trabajar. No tiene ahorros. Y las empresas que buscan técnicos no pueden esperar año y medio.\n\nEn Colombia hay 340.000 vacantes técnicas sin llenar. Las empresas pierden contratos por falta de personal. Los jóvenes como Carlos pierden oportunidades por falta de acceso."
   },
   {
     numero: 2,
@@ -89,7 +89,7 @@ export const blocks: Block[] = [
       "Listar funcionalidades ('tenemos dashboard, reportes, alertas...')",
       "Prometer sin mostrar ('vamos a revolucionar...')"
     ],
-    ejemplo: "TécnicoYa capacita técnicos en 12 semanas con clases nocturnas y prácticas los fines de semana.\n\nCarlos entra a nuestra plataforma, elige refrigeración industrial, y empieza a estudiar después del trabajo. Los módulos son de 45 minutos. Las prácticas las hace en empresas aliadas que necesitan técnicos. Al terminar, tiene certificación y tres ofertas de empleo.\n\nEl resultado. Carlos pasó de ganar el mínimo a ganar 3.2 millones mensuales. La empresa que lo contrató llenó una vacante que llevaba 6 meses abierta."
+    ejemplo: "TécnicoYa capacita técnicos en 12 semanas con clases nocturnas y prácticas los fines de semana.\n\nCarlos entra a nuestra plataforma, elige refrigeración industrial, y empieza a estudiar después del trabajo. Los módulos son de 45 minutos. Las prácticas las hace en empresas aliadas que necesitan técnicos. Al terminar, tiene certificación y tres ofertas de empleo.\n\nEl resultado. Carlos pasó de ganar el mínimo a ganar 3,2 millones mensuales. La empresa que lo contrató llenó una vacante que llevaba 6 meses abierta."
   },
   {
     numero: 3,
@@ -160,7 +160,7 @@ export const blocks: Block[] = [
       "'Tenemos potencial de...'",
       "Números sin contexto temporal"
     ],
-    ejemplo: "En 18 meses graduamos 2,340 técnicos. El 89% consiguió empleo en menos de 30 días.\n\nEmpezamos en Medellín. Hoy operamos en Bogotá, Cali y Barranquilla. Nuestra tasa de empleabilidad subió de 71% a 89% en el último año porque ajustamos el currículo con datos reales de las empresas aliadas.\n\nEste trimestre facturamos 380 millones de pesos. Crecemos 23% mes a mes. Y tenemos lista de espera de 4,200 estudiantes que quieren entrar."
+    ejemplo: "En 18 meses graduamos 2.340 técnicos. El 89% consiguió empleo en menos de 30 días.\n\nEmpezamos en Medellín. Hoy operamos en Bogotá, Cali y Barranquilla. Nuestra tasa de empleabilidad subió de 71% a 89% en el último año porque ajustamos el currículo con datos reales de las empresas aliadas.\n\nEste trimestre facturamos 380 millones de pesos. Crecemos 23% mes a mes. Y tenemos lista de espera de 4.200 estudiantes que quieren entrar."
   },
   {
     numero: 5,
@@ -198,7 +198,7 @@ export const blocks: Block[] = [
       "'No tenemos competencia'",
       "TAM/SAM/SOM sin traducción a unidades comprensibles"
     ],
-    ejemplo: "En Latinoamérica hay 2.3 millones de vacantes técnicas sin llenar. Solo en Colombia son 340,000.\n\nCada vacante representa un curso que alguien pagaría por tomar. A un precio promedio de 400 dólares por programa, el mercado direccionable en Colombia es de 136 millones de dólares anuales.\n\nNuestro competidor más cercano es el SENA, que es gratuito pero tiene cupos limitados y tiempos largos. Los institutos privados cobran más y no garantizan empleo.\n\nNosotros estamos en el medio. Más rápido que el SENA, más barato que los privados, con empleo garantizado."
+    ejemplo: "En Latinoamérica hay 2,3 millones de vacantes técnicas sin llenar. Solo en Colombia son 340.000.\n\nCada vacante representa un curso que alguien pagaría por tomar. A un precio promedio de 400 dólares por programa, el mercado direccionable en Colombia es de 136 millones de dólares anuales.\n\nNuestro competidor más cercano es el SENA, que es gratuito pero tiene cupos limitados y tiempos largos. Los institutos privados cobran más y no garantizan empleo.\n\nNosotros estamos en el medio. Más rápido que el SENA, más barato que los privados, con empleo garantizado."
   },
   {
     numero: 6,
@@ -230,7 +230,7 @@ export const blocks: Block[] = [
       "'Freemium' sin explicar conversión",
       "Modelos confusos con múltiples fuentes de ingreso sin jerarquía"
     ],
-    ejemplo: "Tenemos dos fuentes de ingreso.\n\nLos estudiantes pagan el curso en cuotas. El precio promedio es 1.6 millones de pesos. El 40% usa financiamiento que ofrecemos con una fintech aliada.\n\nLas empresas pagan una tarifa de colocación cuando contratan a nuestros egresados. Son 800,000 pesos por técnico contratado.\n\nEl 60% de nuestros ingresos viene de estudiantes. El 40% viene de empresas. El costo de adquisición de un estudiante es 42,000 pesos. El valor de vida es 2.1 millones. La relación es de 50 a 1."
+    ejemplo: "Tenemos dos fuentes de ingreso.\n\nLos estudiantes pagan el curso en cuotas. El precio promedio es 1,6 millones de pesos. El 40% usa financiamiento que ofrecemos con una fintech aliada.\n\nLas empresas pagan una tarifa de colocación cuando contratan a nuestros egresados. Son 800.000 pesos por técnico contratado.\n\nEl 60% de nuestros ingresos viene de estudiantes. El 40% viene de empresas. El costo de adquisición de un estudiante es 42.000 pesos. El valor de vida es 2,1 millones. La relación es de 50 a 1."
   },
   {
     numero: 7,
@@ -263,7 +263,7 @@ export const blocks: Block[] = [
       "Destinos vagos ('para crecer')",
       "Resultados no medibles"
     ],
-    ejemplo: "Buscamos 1.2 millones de dólares.\n\nEl 50% va a expansión geográfica. Queremos abrir en Ciudad de México y Lima en los próximos 12 meses.\n\nEl 30% va a tecnología. Vamos a automatizar la creación de currículos con datos de demanda laboral en tiempo real.\n\nEl 20% va a equipo. Necesitamos un director de operaciones en México y otro en Perú.\n\nCon esto, proyectamos alcanzar 15,000 graduados y 4 millones de dólares en ingresos anuales."
+    ejemplo: "Buscamos 1,2 millones de dólares.\n\nEl 50% va a expansión geográfica. Queremos abrir en Ciudad de México y Lima en los próximos 12 meses.\n\nEl 30% va a tecnología. Vamos a automatizar la creación de currículos con datos de demanda laboral en tiempo real.\n\nEl 20% va a equipo. Necesitamos un director de operaciones en México y otro en Perú.\n\nCon esto, proyectamos alcanzar 15.000 graduados y 4 millones de dólares en ingresos anuales."
   },
   {
     numero: 8,
@@ -331,6 +331,6 @@ export const blocks: Block[] = [
       "Terminar con '¿preguntas?'",
       "Terminar pidiendo disculpas o minimizando"
     ],
-    ejemplo: "Carlos hoy gana tres veces más que hace un año. Pudo cambiarse de barrio. Está pagando la universidad de su hermana menor.\n\nHay 2.3 millones de vacantes técnicas en Latinoamérica esperando un Carlos que las llene.\n\nNosotros ya probamos que el modelo funciona en Colombia. Ahora queremos llevarlo al resto de la región.\n\nSi esto les hace sentido, el siguiente paso es una llamada de 30 minutos esta semana."
+    ejemplo: "Carlos hoy gana tres veces más que hace un año. Pudo cambiarse de barrio. Está pagando la universidad de su hermana menor.\n\nHay 2,3 millones de vacantes técnicas en Latinoamérica esperando un Carlos que las llene.\n\nNosotros ya probamos que el modelo funciona en Colombia. Ahora queremos llevarlo al resto de la región.\n\nSi esto les hace sentido, el siguiente paso es una llamada de 30 minutos esta semana."
   }
 ];

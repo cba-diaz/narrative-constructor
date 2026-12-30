@@ -11,6 +11,8 @@ export interface Contexto {
   v: (ejercicio: string, campo: string) => string;
   /** Nombre del protagonista del bloque 1 */
   prota: string;
+  /** Nombre de quien tiene la cuenta, para escribir su parte en primera persona */
+  persona: string;
 }
 
 export interface Campo {
@@ -56,7 +58,8 @@ export interface GuionBloque {
 const COMUNES = new Set(
   ("el la los las un una unos unas no que es son se su sus de del en con por para y a al hay como cuando nos somos tenemos " +
     "hacemos ser tener poder gana ganan pasó puede pueden usa usan entra elige abre lunes martes miércoles jueves viernes sábado domingo " +
-    "cada más estudiantes empresas personas clientes usuarios ambos termina recibe ahorra construimos conectamos ayudamos ayuda capacita vende conecta mensual").split(" "),
+    "cada más estudiantes empresas personas clientes usuarios ambos termina recibe ahorra construimos conectamos ayudamos ayuda capacita vende conecta mensual " +
+    "este esta estos estas ya hoy nuestro nuestra nuestros nuestras muchos muchas todos todas tengo").split(" "),
 );
 
 const limpia = (t: string) => t.trim().replace(/\s+/g, " ");
@@ -67,10 +70,42 @@ const minuscula = (t: string) => {
   return COMUNES.has(primera.toLowerCase()) || /^[A-Z][a-záéíóú]+mos$/.test(primera) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 };
 const sinPunto = (t: string) => limpia(t).replace(/\.+$/, "");
+/** "jaime soto" pasa a "Jaime Soto". Si ya hay una mayúscula, o es una descripción ("un panadero"), queda como está */
+export const nombrePropio = (t: string) => {
+  const r = sinPunto(t);
+  if (/\p{Lu}/u.test(r) || /^(un|una|unos|unas|el|la|los|las|mi|mis|tu)\s/i.test(r)) return r;
+  return r.replace(/(?<![\p{L}\p{N}])\p{L}+/gu, (p, i) => (i && /^(de|del|la|las|los|y|e)$/.test(p) ? p : mayuscula(p)));
+};
+const sinTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+/** ¿Ese nombre es el de quien está escribiendo el pitch? */
+const esYo = (c: Contexto, campo: string) => {
+  const a = sinTildes(sinPunto(c.v("8_1", campo))).split(" ");
+  const b = sinTildes(limpia(c.persona)).split(" ");
+  if (!a[0] || a[0] !== b[0]) return false;
+  return a.length < 2 || b.length < 2 || b.includes(a[1]) || a.includes(b[1]);
+};
+const presentar = (c: Contexto, n: string, r: string, yo: boolean) => {
+  if (!yo) return `${n} es ${r}.`;
+  return r ? `Yo soy ${n}, ${/ de /i.test(r) ? r : `${r} de ${c.startup}`}.` : `Yo soy ${n}.`;
+};
+const edadPosible = (t: string) => {
+  const e = Number(t.match(/\d+/)?.[0]);
+  return e >= 1 && e <= 110 ? e : null;
+};
+const MONEDA = /[$€£]|(?<!\p{L})(usd|clp|cop|mxn|pen|ars|eur|uf|d[oó]lar(es)?|pesos?|euros?|soles|reales|lucas|plata|dinero|capital|inversi[oó]n)(?!\p{L})/iu;
+/** Solo es falso si se nota que pide otra cosa: "10 aceleradoras", "una alianza" */
+export const pideDinero = (c: Contexto) => {
+  const t = c.v("7_1", "monto").trim();
+  if (!t || MONEDA.test(t)) return true;
+  const m = t.match(/\d[\d.,]*\s*(?:(?:mil|mill[oó]n|millones|mm|m|k)(?!\p{L})\s*)?(?:de\s+)?(\p{L}+)?/iu);
+  if (!m) return /mill[oó]n|(?<!\p{L})mil(?!\p{L})/iu.test(t);
+  return !m[1] || /^(para|en|por|a|al|y|o|como|con|que|m[aá]s|entre|hasta|este|durante|mensuales|anuales)$/i.test(m[1]);
+};
 
 /** Une el inicio de la frase con la respuesta, sin repetir palabras si la persona las volvió a escribir */
 export function frase(inicio: string, respuesta: string): string {
-  const r = limpia(respuesta);
+  // A una pregunta "¿Por qué...?" se responde "Porque...", y esa palabra sobra en el guión
+  const r = limpia(respuesta).replace(/^porque\s+/i, "");
   if (!r) return "";
   if (!inicio) return punto(mayuscula(r));
   const a = inicio.split(" ");
@@ -157,10 +192,11 @@ export const guion: GuionBloque[] = [
           { ej: "1_3", id: "edad", etiqueta: "Edad", ejemplo: "24", linea: true, numero: true },
         ],
         armar: (c) => {
-          const n = sinPunto(c.v("1_3", "nombre"));
-          const e = c.v("1_3", "edad").match(/\d+/)?.[0];
+          const n = nombrePropio(c.v("1_3", "nombre"));
+          const e = edadPosible(c.v("1_3", "edad"));
           return n && e ? `${n} tiene ${e} años.` : n ? `Esta es la historia de ${n}.` : "";
         },
+        aviso: (c) => (c.v("1_3", "edad").trim() && !edadPosible(c.v("1_3", "edad")) ? "Revisa la edad. Mientras tanto no la ponemos en tu guión." : null),
       },
       {
         clave: "profesion",
@@ -171,7 +207,7 @@ export const guion: GuionBloque[] = [
         ],
         armar: (c) => {
           const p = sinPunto(c.v("1_3", "profesion"));
-          const l = sinPunto(c.v("1_3", "ciudad"));
+          const l = nombrePropio(c.v("1_3", "ciudad"));
           const pp = p && p.charAt(0).toLowerCase() + p.slice(1);
           return p && l ? `Es ${pp} y vive en ${l}.` : p ? `Es ${pp}.` : l ? `Vive en ${l}.` : "";
         },
@@ -188,7 +224,7 @@ export const guion: GuionBloque[] = [
         inicio: () => "El peor momento es",
         ayuda: () => "Un día y una hora convierten el problema en una escena.",
       }),
-      una("1_4", "cantidad", "¿Cuántos casos como este hay?", "47.000 vacantes técnicas sin llenar en Colombia", {
+      una("1_4", "cantidad", "¿Cuántos casos como este hay?", "340.000 vacantes técnicas sin llenar en Colombia", {
         inicio: () => "Hoy hay",
         ayuda: () => "Un número que puedas defender si te preguntan de dónde salió.",
         parrafo: true,
@@ -202,7 +238,7 @@ export const guion: GuionBloque[] = [
         preguntas: [
           una("1_3", "contexto", (c) => `¿Con quién vive o quién depende de ${c.prota}?`, "Vive con su mamá y su hermana menor. Es el principal ingreso del hogar.", { guion: false }),
           una("1_4", "frecuencia", "¿Cada cuánto pasa?", "cada mes", { linea: true, guion: false }),
-          una("1_4", "tangible", "¿Cómo harías que ese número se pueda imaginar?", "Es como llenar un estadio con puestos de trabajo que nadie toma", { guion: false }),
+          una("1_4", "tangible", "¿Cómo harías que ese número se pueda imaginar?", "Es como llenar siete estadios con puestos de trabajo que nadie toma", { guion: false }),
         ],
       },
       {
@@ -414,7 +450,9 @@ export const guion: GuionBloque[] = [
         parrafo: true,
         aviso: (c) => (/esperamos|proyectamos|potencial/i.test(c.v("4_1", "logro_reciente")) ? "Cuenta algo que ya pasó, con fecha o cifra." : null),
       }),
-      una("4_1", "senal_crecimiento", "¿Por qué va a seguir creciendo?", "Tenemos una lista de espera de 4.200 estudiantes"),
+      una("4_1", "senal_crecimiento", (c) => (sinClientes(c) ? "¿Por qué va a crecer?" : "¿Por qué va a seguir creciendo?"), "tenemos una lista de espera de 4.200 estudiantes", {
+        inicio: (c) => (sinClientes(c) ? "Vamos a crecer porque" : "Vamos a seguir creciendo porque"),
+      }),
     ],
     extras: [
       {
@@ -452,7 +490,7 @@ export const guion: GuionBloque[] = [
         armar: (c) => {
           const n = sinPunto(c.v("5_2", "competidor_principal"));
           const d = c.v("5_2", "competidor_debilidad");
-          return n && d ? frase(`Competimos con ${minuscula(n)}, que`, d) : n ? `Competimos con ${minuscula(n)}.` : "";
+          return n && d ? frase(`Competimos con ${minuscula(n)}, que`, d) : n && n !== sinPunto(c.v("3_1", "competidor_nombre")) ? `Competimos con ${minuscula(n)}.` : "";
         },
       },
       una("5_2", "tu_ventaja", "¿Por qué ganas tú?", "somos los únicos que combinan formación y empleo garantizado", { inicio: () => "Nosotros" }),
@@ -520,9 +558,9 @@ export const guion: GuionBloque[] = [
   {
     numero: 7,
     preguntas: [
-      una("7_1", "monto", "¿Cuánto necesitas?", "1,2 millones de dólares", {
+      una("7_1", "monto", "¿Qué necesitas, y cuánto?", "1,2 millones de dólares", {
         inicio: () => "Buscamos",
-        ayuda: () => "Un solo número. Dilo en voz alta hasta que salga natural.",
+        ayuda: () => "Dinero, clientes o alianzas: una sola cosa y con un número. Dilo en voz alta hasta que salga natural.",
         linea: true,
         aviso: (c) => (/\bentre\b|\d\s*(a|-|y)\s*\$?\d/i.test(c.v("7_1", "monto")) ? "Elige un número, no un rango. Un rango suena a duda." : null),
       }),
@@ -530,6 +568,7 @@ export const guion: GuionBloque[] = [
         clave: "usos",
         titulo: () => "¿En qué lo vas a usar?",
         ayuda: () => "Hasta tres destinos que sumen 100%.",
+        si: pideDinero,
         filas: true,
         parrafo: true,
         campos: [1, 2, 3].flatMap((i) => [
@@ -537,19 +576,20 @@ export const guion: GuionBloque[] = [
           { ej: "7_1", id: `cat_${i}_porcentaje`, etiqueta: "%", ejemplo: ["50", "30", "20"][i - 1], linea: true, numero: true },
         ]),
         armar: (c) => {
+          const pasado = sumaUsos(c) > 100;
           const xs = [1, 2, 3]
             .map((i) => [sinPunto(c.v("7_1", `cat_${i}_nombre`)), c.v("7_1", `cat_${i}_porcentaje`).match(/\d+([.,]\d+)?/)?.[0]] as const)
             .filter(([n]) => n)
             .map(([n, p], k) => {
               const nn = /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n;
-              return p ? `el ${p}%${k ? "" : " va"} a ${nn}` : nn;
+              return p && !pasado ? `el ${p}%${k ? "" : " va"} a ${nn}` : nn;
             });
-          return xs.length ? punto(mayuscula(lista(xs))) : "";
+          return xs.length ? punto(pasado ? `Lo usaremos en ${lista(xs)}` : mayuscula(lista(xs))) : "";
         },
         aviso: (c) => {
           const s = sumaUsos(c);
           if (!s || s === 100) return null;
-          return s < 100 ? `Llevas ${s}%. Te falta asignar ${100 - s}%.` : `Suma ${s}%. Baja ${s - 100} puntos para llegar a 100%.`;
+          return s < 100 ? `Llevas ${s}%. Te falta asignar ${100 - s}%.` : `Suma ${s}%. Baja ${s - 100} puntos para llegar a 100%. Mientras tanto no ponemos los porcentajes en tu guión.`;
         },
       },
       {
@@ -569,12 +609,12 @@ export const guion: GuionBloque[] = [
     ],
     extras: [
       {
-        nombre: "El detalle del dinero",
+        nombre: "El detalle de tu petición",
         para: "Para responder sin improvisar",
         preguntas: [
           una("7_1", "por_que_monto", "¿Por qué ese número y no otro?", "Es lo que necesitamos para llegar al punto de equilibrio en 18 meses", { guion: false }),
           ...[1, 2, 3].map((i) =>
-            una("7_1", `cat_${i}_detalle`, (c) => `¿Qué harás exactamente con ${c.v("7_1", `cat_${i}_nombre`) ? `"${sinPunto(c.v("7_1", `cat_${i}_nombre`))}"` : `el destino ${i}`}?`, "Abrir en Ciudad de México y Lima", { guion: false }),
+            una("7_1", `cat_${i}_detalle`, (c) => `¿Qué harás exactamente con ${c.v("7_1", `cat_${i}_nombre`) ? `"${sinPunto(c.v("7_1", `cat_${i}_nombre`))}"` : `el destino ${i}`}?`, "Abrir en Ciudad de México y Lima", { guion: false, si: pideDinero }),
           ),
           una("7_1", "metrica_3", "¿Un tercer resultado?", "Llegar al punto de equilibrio", { guion: false, linea: true }),
         ],
@@ -592,13 +632,14 @@ export const guion: GuionBloque[] = [
           { ej: "8_1", id: "fundador_1_rol", etiqueta: "Rol", ejemplo: "CEO", linea: true },
         ],
         armar: (c) => {
-          const n = sinPunto(c.v("8_1", "fundador_1_nombre"));
+          const n = nombrePropio(c.v("8_1", "fundador_1_nombre"));
           const r = sinPunto(c.v("8_1", "fundador_1_rol"));
-          return n ? (r ? `${n} es ${r}.` : `${n} lidera ${c.startup}.`) : "";
+          const yo = esYo(c, "fundador_1_nombre");
+          return n ? (r || yo ? presentar(c, n, r, yo) : `${n} lidera ${c.startup}.`) : "";
         },
       },
-      una("8_1", "fundador_1_experiencia", (c) => `¿Qué hizo antes ${sinPunto(c.v("8_1", "fundador_1_nombre")) || "esa persona"} que sirva para esto?`, "4 años como directora de operaciones en Platzi", {
-        inicio: () => "Trae",
+      una("8_1", "fundador_1_experiencia", (c) => (esYo(c, "fundador_1_nombre") ? "¿Qué hiciste antes que sirva para esto?" : `¿Qué hizo antes ${nombrePropio(c.v("8_1", "fundador_1_nombre")) || "esa persona"} que sirva para esto?`), "4 años como directora de operaciones en Platzi", {
+        inicio: (c) => (esYo(c, "fundador_1_nombre") ? "Traigo" : "Trae"),
         ayuda: () => "Solo lo que ayuda a resolver este problema. El currículum completo no.",
       }),
       {
@@ -612,10 +653,12 @@ export const guion: GuionBloque[] = [
           { ej: "8_1", id: "fundador_2_experiencia", etiqueta: "¿Qué trae?", ejemplo: "8 años en Siemens coordinando capacitación técnica", linea: true },
         ],
         armar: (c) => {
-          const n = sinPunto(c.v("8_1", "fundador_2_nombre"));
+          const n = nombrePropio(c.v("8_1", "fundador_2_nombre"));
+          const yo = !esYo(c, "fundador_1_nombre") && esYo(c, "fundador_2_nombre");
           const r = sinPunto(c.v("8_1", "fundador_2_rol"));
           const e = c.v("8_1", "fundador_2_experiencia");
           if (!n) return "";
+          if (yo) return [presentar(c, n, r, true), frase("Traigo", e)].filter(Boolean).join(" ");
           return [r ? `${n} es ${r}.` : e ? "" : `${n} también está en el equipo.`, e ? frase(r ? "Trae" : `${n} trae`, e) : ""].filter(Boolean).join(" ");
         },
       },
@@ -687,7 +730,7 @@ export const CIERRES: Record<number, string> = {
   6: "Terminaste el segundo acto. Ahora viene la petición.",
   7: "Pediste con claridad. Falta presentar al equipo.",
   8: "El equipo está listo. Solo queda el cierre.",
-  9: "Tu pitch está completo.",
+  9: "Tu pitch ya tiene sus nueve bloques.",
 };
 
 export const acto = (n: number) => (n <= 3 ? 1 : n <= 6 ? 2 : 3);
@@ -695,22 +738,27 @@ export const TONOS = ["", "Emoción", "Razón", "Emoción"];
 export const titulo = (nombre: string) => mayuscula(nombre.toLowerCase());
 export const palabras = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 
-export function contexto(startup: string, secciones: Secciones): Contexto {
+export function contexto(startup: string, secciones: Secciones, persona = ""): Contexto {
   const v = (ej: string, id: string) => {
     const x = secciones[Number(ej.split("_")[0])]?.exercises?.[ej]?.[id];
     return typeof x === "string" ? x : "";
   };
-  return { startup: startup.trim() || "tu startup", v, prota: sinPunto(v("1_3", "nombre")) || "tu protagonista" };
+  return { startup: startup.trim() || "tu startup", v, persona, prota: nombrePropio(v("1_3", "nombre")) || "tu protagonista" };
 }
 
 export const bloqueGuion = (n: number) => guion[n - 1];
 export const visibles = (n: number, c: Contexto) => bloqueGuion(n).preguntas.filter((q) => !q.si || q.si(c));
-export const respondida = (q: Pregunta, c: Contexto) => q.campos.some((f) => c.v(f.ej, f.id).trim());
+/** Lo que se copió solo desde otro bloque no cuenta como respuesta */
+export const respondida = (q: Pregunta, c: Contexto) => q.campos.some((f) => c.v(f.ej, f.id).trim() && c.v(f.ej, f.id) !== f.defecto?.(c));
+export const pendientes = (n: number, c: Contexto) => visibles(n, c).filter((q) => !respondida(q, c)).length;
+/** Grupos opcionales, sin las preguntas que no corresponden */
+export const extrasDe = (n: number, c: Contexto): GrupoExtra[] =>
+  bloqueGuion(n).extras.map((g) => ({ ...g, preguntas: g.preguntas.filter((q) => !q.si || q.si(c)) }));
 
 /** Lo que se le envía a la IA: solo respuestas con texto y de preguntas que la persona ve */
 export function respuestasVisibles(n: number, c: Contexto): Record<string, ExerciseData> {
   const out: Record<string, ExerciseData> = {};
-  for (const q of [...visibles(n, c), ...bloqueGuion(n).extras.flatMap((g) => g.preguntas)])
+  for (const q of [...visibles(n, c), ...extrasDe(n, c).flatMap((g) => g.preguntas)])
     for (const f of q.campos) {
       const x = c.v(f.ej, f.id).trim();
       if (x) (out[f.ej] ??= {})[f.id] = x;
