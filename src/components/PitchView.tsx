@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Entrega } from "@/components/Entrega";
 import { HiPitch } from "@/components/HiPitch";
+import { HojaImpresa, imprimirHoja } from "@/components/HojaImpresa";
 import { ComprarLibro } from "@/components/IsbnGate";
 import { blocks } from "@/data/blocks";
 import { TONOS, acto, palabras, titulo } from "@/data/guion";
@@ -58,6 +59,7 @@ export function PitchView({ userName, startupName, apertura, textos, lector, onP
 
   return (
     <div className="noche final">
+      {lector && total > 0 && <HojaImpresa startup={startupName} persona={userName} apertura={apertura} textos={textos} />}
       <div className="ancho final-in">
         <div className="final-txt">
           <button className="btn liso volver" onClick={onBack}>
@@ -78,8 +80,7 @@ export function PitchView({ userName, startupName, apertura, textos, lector, onP
               disabled={!total}
               onClick={() => {
                 if (!lector) return onPedirLibro();
-                setVista("guion");
-                window.setTimeout(() => window.print(), 60);
+                imprimirHoja(startupName);
               }}
             >
               {lector ? "Imprimir o guardar en PDF" : "Imprimir con mi libro"}
