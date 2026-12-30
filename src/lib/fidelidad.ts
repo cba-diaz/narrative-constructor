@@ -6,6 +6,8 @@ const FECHAS = new Set(`${MESES} ${DIAS}`.split(" "));
 
 const numeros = (t: string) => (t.match(/\d+(?:[.,:]\d+)*/g) ?? []).map((x) => x.replace(/[.,:]/g, ""));
 const terminos = (t: string) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Palabras con mayúscula en mitad de frase: nombres de personas, lugares y marcas */
+const propios = (t: string) => t.match(/(?<=[\p{L}\p{N},;:] )\p{Lu}[\p{L}\p{N}]*/gu) ?? [];
 const futuros = (t: string) =>
   (t.toLowerCase().match(/(?<!\p{L})(?:(?:voy|va|van|vamos) a \p{L}+r(?:se|lo|la|los|las|le|les)?|\p{L}*[aeid]r(?:á|án|é|emos))(?!\p{L})/gu) ?? []).filter(
     (x) => !/^(queremos|corremos)$/.test(x),
@@ -32,8 +34,12 @@ export function revisar(version: string, guion: string, datos: string, startup: 
   inventados.push(...terminos(version).filter((x) => FECHAS.has(x) && !palabras.has(x)));
 
   const dudas: string[] = [];
-  const nombres = [...version.matchAll(/(?<=[\p{L}\p{N},;:] )\p{Lu}[\p{L}\p{N}]*/gu)].map((m) => m[0]).filter((x) => !palabras.has(x.toLowerCase()));
-  if (nombres.length) dudas.push(`No está en tus respuestas: ${[...new Set(nombres)].join(", ")}.`);
+  const enVersion = new Set(terminos(version));
+  const nuevos = propios(version).filter((x) => !palabras.has(x.toLowerCase()));
+  if (nuevos.length) dudas.push(`No está en tus respuestas: ${[...new Set(nuevos)].join(", ")}.`);
+  const enStartup = new Set(terminos(startup));
+  const perdidos = propios(guion).filter((x) => !enVersion.has(x.toLowerCase()) && !enStartup.has(x.toLowerCase()));
+  if (perdidos.length) dudas.push(`Sacó de tu texto: ${[...new Set(perdidos)].join(", ")}.`);
   if (startup && guion.includes(startup) && !version.includes(startup)) dudas.push(`Sacó el nombre ${startup}.`);
   if (futuros(version) < futuros(guion)) dudas.push("Puede dar por hecho algo que tú escribiste en futuro.");
   return { inventados: [...new Set(inventados)], dudas };
