@@ -5,7 +5,7 @@ import { HubPage } from "@/components/HubPage";
 import { IsbnGate, isPitchUnlocked } from "@/components/IsbnGate";
 import { LandingPage } from "@/components/LandingPage";
 import { PitchView } from "@/components/PitchView";
-import { contexto, textoBloque } from "@/data/guion";
+import { contexto, frase, textoBloque } from "@/data/guion";
 import { useAuth } from "@/hooks/useAuth";
 import { usePitchStore } from "@/hooks/usePitchStore";
 import { STARTUP_KEY, leerStartup } from "@/lib/startup";
@@ -142,6 +142,7 @@ const Index = () => {
       <PitchView
         userName={data.userName}
         startupName={data.startupName}
+        apertura={frase("", c.v("1_1", "max_8"))}
         textos={textos}
         lector={lector}
         onPedirLibro={() => setSearchParams({ view: "pitch", libro: "1" })}

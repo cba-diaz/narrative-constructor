@@ -121,7 +121,7 @@ export default function Privacy() {
           <Section title="Cuándo interviene la inteligencia artificial">
             <p>
               Solo cuando tocas "Pedir otra versión a la IA". En ese momento enviamos las respuestas
-              de ese bloque y los datos de su protagonista a un modelo que funciona en Cloudflare.
+              y el texto de ese bloque, y el nombre de tu startup, a un modelo que funciona en Cloudflare.
               Si Cloudflare no responde, los enviamos a un modelo de Google a través de Lovable. No
               enviamos tu nombre de usuario ni tu correo. Si no usas ese botón, nada de lo que
               escribes pasa por una IA.
