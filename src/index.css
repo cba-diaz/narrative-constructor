@@ -1004,6 +1004,25 @@ textarea::placeholder {
   font-size: 15px;
   margin-bottom: 16px;
 }
+.propuesta-ojo {
+  margin: 20px 0;
+  padding: 16px;
+  border: 2px solid var(--error);
+  border-radius: 6px;
+}
+.propuesta-ojo p {
+  margin-top: 6px;
+}
+.renombrar {
+  margin-top: 20px;
+}
+p.renombrar .enlace {
+  margin-left: 8px;
+}
+form.renombrar .ayuda {
+  margin: 8px 0 12px;
+  font-size: 15px;
+}
 .mejorar {
   display: grid;
   gap: 8px;
@@ -1408,6 +1427,11 @@ textarea::placeholder {
 .guion header h2 {
   font-size: 28px;
   margin-bottom: 4px;
+}
+.guion-apertura {
+  text-align: center;
+  font-size: 1.15em;
+  font-weight: 600;
 }
 .guion section {
   margin-top: 28px;
