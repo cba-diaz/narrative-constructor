@@ -1660,6 +1660,115 @@ form.renombrar .ayuda {
   }
 }
 
+/* El entregable en PDF: colores y letras de hipitch.pro. Solo existe al imprimir */
+.impresa {
+  display: none;
+}
+@media print {
+  .final:has(.impresa) {
+    min-height: 0;
+    overflow: visible;
+  }
+  body:has(.impresa) {
+    overflow: visible;
+  }
+  .impresa ~ .ancho {
+    display: none;
+  }
+  .impresa {
+    display: block;
+    color: #14161f;
+    font: 11.5pt/1.6 "Instrument Sans", system-ui, sans-serif;
+    overflow-wrap: break-word;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .impresa h1,
+  .impresa h2,
+  .impresa-apertura,
+  .impresa-acto {
+    font-family: "Barlow Condensed", Impact, sans-serif;
+    font-weight: 700;
+  }
+  .impresa header {
+    background: #14161f;
+    color: #f5f1e4;
+    padding: 16mm 24mm 13mm;
+  }
+  .impresa-logo {
+    width: 40mm;
+    height: auto;
+  }
+  .impresa h1 {
+    font-size: var(--cuerpo);
+    line-height: 0.95;
+    letter-spacing: -0.015em;
+    margin: 18mm 0 5mm;
+  }
+  .impresa header p {
+    color: #00b3a4;
+    font-size: 13pt;
+    font-weight: 500;
+  }
+  .impresa svg {
+    display: block;
+    width: 100%;
+  }
+  .impresa-cuerpo {
+    padding: 12mm 24mm 0;
+  }
+  .impresa-apertura {
+    font-size: 25pt;
+    line-height: 1.1;
+    text-wrap: balance;
+    margin-bottom: 11mm;
+  }
+  .impresa section + section {
+    margin-top: 9mm;
+  }
+  .impresa-acto {
+    font-size: 15pt;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 5mm;
+    break-after: avoid;
+  }
+  .impresa section + section .impresa-acto {
+    padding-top: 7mm;
+    border-top: 0.35mm solid #d3ccbe;
+  }
+  .impresa h2 {
+    display: flex;
+    gap: 3.5mm;
+    font-size: 22pt;
+    line-height: 8mm;
+    margin-bottom: 3mm;
+    break-after: avoid;
+  }
+  .impresa h2 span {
+    flex: none;
+    width: 8mm;
+    height: 8mm;
+    background: #00b3a4;
+    font-size: 15pt;
+    text-align: center;
+  }
+  .impresa-texto {
+    break-inside: avoid;
+  }
+  .impresa-texto + .impresa-texto {
+    margin-top: 3mm;
+  }
+  .impresa footer {
+    margin-top: 14mm;
+    padding-top: 6mm;
+    border-top: 0.35mm solid #d3ccbe;
+    break-inside: avoid;
+    color: #5f5a51;
+    font-size: 10.5pt;
+  }
+}
+
 /* Insignia del editor: el plan Pro permite quitarla */
 #lovable-badge {
   display: none !important;
