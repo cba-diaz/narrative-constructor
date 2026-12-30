@@ -23,6 +23,9 @@ describe("revisar", () => {
     expect(r.dudas).toHaveLength(2);
     expect(revisar("HiPitch entrena a fundadores. Camila presentará en 3 minutos y el jurado va a repetir todo.", GUION, "", "HiPitch").dudas).toEqual([]);
   });
+  it("detecta que sacó a la protagonista", () => {
+    expect(revisar("HiPitch entrena a fundadores. El fundador va a presentar en 3 minutos y el jurado va a repetir todo.", GUION, "", "HiPitch").dudas).toEqual(["Sacó de tu texto: Camila."]);
+  });
   it("detecta nombres propios nuevos", () => {
     expect(revisar("HiPitch entrena a fundadores en Lima.", "HiPitch entrena a fundadores.", "", "HiPitch").dudas[0]).toContain("Lima");
   });

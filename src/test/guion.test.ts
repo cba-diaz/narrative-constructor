@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aNumero, armarBloque, avance, contexto, frase, guion, visibles } from "@/data/guion";
+import { aNumero, armarBloque, avance, contexto, frase, guion, nombrePropio, pendientes, visibles } from "@/data/guion";
 
 const tecnicoYa = () => {
   const s: Record<number, { exercises: Record<string, Record<string, string>> }> = {};
@@ -57,5 +57,44 @@ describe("armarBloque", () => {
       const ids = [...b.preguntas, ...b.extras.flatMap((g) => g.preguntas)].flatMap((q) => q.campos.map((f) => f.ej + f.id));
       expect(new Set(ids).size).toBe(ids.length);
     }
+  });
+});
+
+describe("errores de la auditoría", () => {
+  const con = (n: number, ej: string, r: Record<string, string>, persona = "") => contexto("HiPitch", { [n]: { exercises: { [ej]: r } } }, persona);
+  it("no pone en el guión una edad imposible y la avisa", () => {
+    const c = con(1, "1_3", { nombre: "camila", edad: "500" });
+    expect(armarBloque(1, c)).toBe("Esta es la historia de Camila.");
+    expect(guion[0].preguntas[0].aviso!(c)).toContain("edad");
+    expect(guion[0].preguntas[0].aviso!(con(1, "1_3", { edad: "30" }))).toBeNull();
+  });
+  it("no pone porcentajes que suman más de 100", () => {
+    const r = { monto: "50 mil dólares", cat_1_nombre: "Ventas", cat_1_porcentaje: "90", cat_2_nombre: "equipo", cat_2_porcentaje: "60" };
+    expect(armarBloque(7, con(7, "7_1", r))).toBe("Buscamos 50 mil dólares.\n\nLo usaremos en ventas y equipo.");
+  });
+  it("pregunta en qué se usa el dinero solo si pide dinero", () => {
+    const usos = (monto: string) => visibles(7, con(7, "7_1", { monto })).some((q) => q.clave === "usos");
+    expect(["", "1,2 millones de dólares", "$500.000", "50 UF", "300 mil para crecer", "200.000", "un millón", "USD 40k", "2 millones"].map(usos)).not.toContain(false);
+    expect(["10 aceleradoras que entrenen a su cohorte", "100 mil usuarios", "una alianza con un banco", "5 clientes piloto"].map(usos)).not.toContain(true);
+  });
+  it("presenta en primera persona a quien escribe", () => {
+    const r = { fundador_1_nombre: "Sebastián Díaz", fundador_1_rol: "fundador", fundador_1_experiencia: "15 años entrenando", fundador_2_nombre: "ana", fundador_2_rol: "COO" };
+    expect(armarBloque(8, con(8, "8_1", r, "sebastian diaz mery"))).toBe("Yo soy Sebastián Díaz, fundador de HiPitch. Traigo 15 años entrenando.\n\nAna es COO.");
+    expect(armarBloque(8, con(8, "8_1", r, "Ana Rojas"))).toBe("Sebastián Díaz es fundador. Trae 15 años entrenando.\n\nYo soy Ana, COO de HiPitch.");
+    expect(armarBloque(8, con(8, "8_1", r, "Sebastián Pérez"))).toContain("Sebastián Díaz es fundador.");
+  });
+  it("no deja un Porque suelto", () => {
+    expect(armarBloque(4, con(4, "4_1", { senal_crecimiento: "Porque hay lista de espera" }))).toBe("Vamos a seguir creciendo porque hay lista de espera.");
+    expect(armarBloque(4, con(4, "4_1", { senal_crecimiento: "Tenemos lista de espera" }))).toBe("Vamos a seguir creciendo porque tenemos lista de espera.");
+    expect(frase("Nosotros", "Porque somos los únicos")).toBe("Nosotros somos los únicos.");
+  });
+  it("no escribe el mercado con lo copiado de otro bloque", () => {
+    const s = { 3: { exercises: { "3_1": { competidor_nombre: "Platzi" } } }, 5: { exercises: { "5_2": { competidor_principal: "Platzi" } as Record<string, string> } } };
+    expect([armarBloque(5, contexto("X", s)), pendientes(5, contexto("X", s))]).toEqual(["", 5]);
+    s[5].exercises["5_2"].competidor_debilidad = "no da empleo";
+    expect(armarBloque(5, contexto("X", s))).toBe("Competimos con Platzi, que no da empleo.");
+  });
+  it("arregla los nombres en minúscula sin tocar descripciones ni marcas", () => {
+    expect(["jaime", "maría de los ángeles", "un panadero", "iPhone", "santiago, chile"].map(nombrePropio)).toEqual(["Jaime", "María de los Ángeles", "un panadero", "iPhone", "Santiago, Chile"]);
   });
 });
