@@ -15,13 +15,14 @@ import {
   palabras,
   relacion,
   respondida,
+  respuestasVisibles,
   titulo,
   visibles,
 } from "@/data/guion";
 import { sinMovimiento } from "@/hooks/useEscena3d";
 import { usePitchStore } from "@/hooks/usePitchStore";
 import { useTitulo } from "@/hooks/useTitulo";
-import { LimiteDiario, generateBlockDraft } from "@/lib/generateBlockDraft";
+import { DatosCambiados, LimiteDiario, Version, generateBlockDraft } from "@/lib/generateBlockDraft";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -33,10 +34,8 @@ interface Props {
   onSiguiente: () => void;
 }
 
-const ARMADO = "_guion";
-
 export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Props) {
-  const { data, saveStatus, setExerciseData, setBlockContent, saveToPitchKit, getProtagonistData } = usePitchStore();
+  const { data, saveStatus, setExerciseData, setBlockContent, saveToPitchKit } = usePitchStore();
   const c = useMemo(() => contexto(data.startupName, data.sections), [data.startupName, data.sections]);
   const def = bloqueGuion(numero);
   const block = blocks[numero - 1];
@@ -91,7 +90,7 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
     s[numero].exercises[f.ej] = { ...s[numero].exercises[f.ej], ...otros };
     const c2 = contexto(data.startupName, s);
     if (f.ej === "4_1" && f.id.startsWith("numero_")) otros.crecimiento = crecimiento(c2);
-    if (f.ej === "6_2" && (f.id === "cac" || f.id === "ltv") && relacion(c2)) otros.ratio = relacion(c2);
+    if (f.ej === "6_2" && (f.id === "cac" || f.id === "ltv")) otros.ratio = relacion(c2);
     setExerciseData(numero, f.ej, otros);
   };
 
@@ -172,12 +171,7 @@ export function Constructor({ numero, paso, irPaso, onVolver, onSiguiente }: Pro
               if (data.pitchKit[numero]) saveToPitchKit(numero, texto);
             }}
             pulir={() =>
-              generateBlockDraft(
-                numero,
-                Object.fromEntries(Object.entries(data.sections[numero]?.exercises || {}).filter(([k]) => !k.endsWith(ARMADO))),
-                block,
-                numero > 1 ? (getProtagonistData() as Parameters<typeof generateBlockDraft>[3]) : undefined,
-              )
+              generateBlockDraft(numero, respuestasVisibles(numero, c), block, textoBloque(numero, c, escrito), data.startupName)
             }
             irPaso={irPaso}
             atras={atras}
@@ -370,7 +364,7 @@ function Escena({
   ultimoArmado: string;
   recordarArmado: (t: string) => void;
   cambiar: (t: string) => void;
-  pulir: () => Promise<string>;
+  pulir: () => Promise<Version>;
   irPaso: (p: string) => void;
   atras: () => void;
   terminar: (t: string) => void;
@@ -384,8 +378,8 @@ function Escena({
   const texto = textoBloque(numero, c, escrito);
   const [borrado, setBorrado] = useState(false);
   const [anterior, setAnterior] = useState<string | null>(null);
-  const [propuesta, setPropuesta] = useState<string | null>(null);
-  const [estado, setEstado] = useState<"" | "pidiendo" | "fallo" | "tope">("");
+  const [propuesta, setPropuesta] = useState<Version | null>(null);
+  const [estado, setEstado] = useState<"" | "pidiendo" | "fallo" | "tope" | "datos">("");
   const visible = borrado ? "" : texto;
   const n = palabras(visible);
   const desactualizado = !sinEditar && !!armado && !!ultimoArmado && armado !== ultimoArmado;
@@ -422,11 +416,10 @@ function Escena({
     try {
       const t = await pulir();
       if (!vivo.current) return;
-      if (!t.trim()) throw new Error("vacío");
-      setPropuesta(t.trim());
+      setPropuesta(t);
       setEstado("");
     } catch (e) {
-      if (vivo.current) setEstado(e instanceof LimiteDiario ? "tope" : "fallo");
+      if (vivo.current) setEstado(e instanceof LimiteDiario ? "tope" : e instanceof DatosCambiados ? "datos" : "fallo");
     }
   };
 
@@ -492,13 +485,19 @@ function Escena({
         {propuesta && (
           <section className="propuesta" aria-label="Versión de la IA">
             <h2>Otra versión, escrita por la IA</h2>
-            <p>{propuesta}</p>
-            <p className="ayuda">Revisa que los datos sean los tuyos antes de usarla.</p>
+            <p>{propuesta.texto}</p>
+            <div className="propuesta-ojo">
+              <b>La IA puede cambiar lo que escribiste</b>
+              {propuesta.dudas.map((d) => (
+                <p key={d}>{d}</p>
+              ))}
+              <p>Compara nombres, cifras y fechas con tu texto antes de usarla.</p>
+            </div>
             <div className="fila">
               <button
                 className="btn sin"
                 onClick={() => {
-                  reemplazar(propuesta);
+                  reemplazar(propuesta.texto);
                   setPropuesta(null);
                 }}
               >
@@ -538,10 +537,11 @@ function Escena({
             {estado === "pidiendo" && <Loader2 size={16} className="gira" aria-hidden="true" />}
             {estado === "pidiendo" ? "Escribiendo otra versión" : "Pedir otra versión a la IA"}
           </b>
-          <span>Envía las respuestas de este bloque a un modelo de IA en Cloudflare o Google. Tu texto no cambia hasta que tú lo decidas.</span>
+          <span>Envía las respuestas y el texto de este bloque, con el nombre de tu startup, a un modelo de IA en Cloudflare o Google. Tu texto no cambia hasta que tú lo decidas. Hasta 20 al día.</span>
         </button>
         <p className="aviso" aria-live="polite">
           {estado === "fallo" && "La IA no respondió. Tu texto sigue igual y puedes continuar sin ella."}
+          {estado === "datos" && "La IA cambió cifras o fechas tuyas, así que descartamos su versión. Tu texto sigue igual."}
           {estado === "tope" && "Ya usaste tus 20 versiones de hoy. Mañana puedes pedir más; tu texto sigue igual."}
         </p>
         {def.extras.map((g, k) => {

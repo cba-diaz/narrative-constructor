@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 interface PitchViewProps {
   userName: string;
   startupName: string;
+  /** La startup en 8 palabras, si la escribió: abre el pitch */
+  apertura: string;
   textos: Record<number, string>;
   /** Ya escribió el ISBN del libro: puede imprimir */
   lector: boolean;
@@ -22,18 +24,18 @@ interface PitchViewProps {
 
 const POR_MINUTO = 140;
 
-export function PitchView({ userName, startupName, textos, lector, onPedirLibro, onBack, onEditar }: PitchViewProps) {
+export function PitchView({ userName, startupName, apertura, textos, lector, onPedirLibro, onBack, onEditar }: PitchViewProps) {
   const [vista, setVista] = useState<"guion" | "storyboard">("guion");
   const [copia, setCopia] = useState<"" | "si" | "no">("");
   const escritos = blocks.filter((b) => textos[b.numero]?.trim());
   const faltan = 9 - escritos.length;
-  const total = escritos.reduce((t, b) => t + palabras(textos[b.numero]), 0);
+  const total = escritos.reduce((t, b) => t + palabras(textos[b.numero]), palabras(apertura));
   const segundos = Math.round((total / POR_MINUTO) * 60);
   const minutos = Math.round(segundos / 30) / 2;
   const duracion = segundos < 60 ? "menos de un minuto" : minutos === 1 ? "cerca de 1 minuto" : `cerca de ${String(minutos).replace(".", ",")} minutos`;
   useTitulo("Mi pitch");
 
-  const plano = () => [startupName, ...escritos.map((b) => textos[b.numero].trim()), "Escrito con Pitch de Película, pitchdepelicula.com"].join("\n\n");
+  const plano = () => [startupName, ...(apertura ? [apertura] : []), ...escritos.map((b) => textos[b.numero].trim()), "Escrito con Pitch de Película, pitchdepelicula.com"].join("\n\n");
 
   const copiar = async () => {
     try {
@@ -104,6 +106,7 @@ export function PitchView({ userName, startupName, textos, lector, onPedirLibro,
               <h2>{startupName}</h2>
               <p>Un pitch de {userName}</p>
             </header>
+            {apertura && <p className="guion-apertura">{apertura}</p>}
             {blocks.map((b) => {
               const t = textos[b.numero]?.trim();
               return (

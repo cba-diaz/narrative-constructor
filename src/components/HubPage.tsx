@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 import {
@@ -33,7 +34,8 @@ interface Props {
 export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onReset }: Props) {
   const navigate = useNavigate();
   const { signOut } = useAuth();
-  const { flushSave } = usePitchStore();
+  const { flushSave, cambiarNombre } = usePitchStore();
+  const [nuevo, setNuevo] = useState<string | null>(null);
   useTitulo("Mis bloques");
 
   const sigue = blocks.find((b) => !terminados.includes(b.numero));
@@ -77,6 +79,36 @@ export function HubPage({ startupName, c, terminados, onAbrir, onVerPitch, onRes
                 </button>
               )}
             </div>
+            {nuevo === null ? (
+              <p className="renombrar">
+                Tu startup se llama <b>{startupName}</b>.
+                <button className="enlace" onClick={() => setNuevo(startupName)}>
+                  Cambiar el nombre
+                </button>
+              </p>
+            ) : (
+              <form
+                className="renombrar campo"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!nuevo.trim()) return;
+                  cambiarNombre(nuevo);
+                  setNuevo(null);
+                }}
+              >
+                <label htmlFor="nombre-startup">Nombre de tu startup</label>
+                <input id="nombre-startup" value={nuevo} maxLength={60} autoFocus autoComplete="off" onChange={(e) => setNuevo(e.target.value)} />
+                <p className="ayuda">También lo cambiamos en tus respuestas y en los textos que ya escribiste.</p>
+                <div className="fila">
+                  <button className="btn sin" disabled={!nuevo.trim()}>
+                    Guardar nombre
+                  </button>
+                  <button type="button" className="btn liso" onClick={() => setNuevo(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
           <Claqueta startup={startupName} bloque={sigue?.numero ?? 9} escena={nombreSigue || "El cierre"} viva />
         </section>
