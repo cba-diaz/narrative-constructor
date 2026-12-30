@@ -707,6 +707,17 @@ export const bloqueGuion = (n: number) => guion[n - 1];
 export const visibles = (n: number, c: Contexto) => bloqueGuion(n).preguntas.filter((q) => !q.si || q.si(c));
 export const respondida = (q: Pregunta, c: Contexto) => q.campos.some((f) => c.v(f.ej, f.id).trim());
 
+/** Lo que se le envía a la IA: solo respuestas con texto y de preguntas que la persona ve */
+export function respuestasVisibles(n: number, c: Contexto): Record<string, ExerciseData> {
+  const out: Record<string, ExerciseData> = {};
+  for (const q of [...visibles(n, c), ...bloqueGuion(n).extras.flatMap((g) => g.preguntas)])
+    for (const f of q.campos) {
+      const x = c.v(f.ej, f.id).trim();
+      if (x) (out[f.ej] ??= {})[f.id] = x;
+    }
+  return out;
+}
+
 /** Texto del bloque armado solo con las respuestas de la persona */
 export function armarBloque(n: number, c: Contexto): string {
   let t = "";
