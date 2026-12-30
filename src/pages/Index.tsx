@@ -79,7 +79,7 @@ const Index = () => {
     [setCurrentBlock, navigateTo],
   );
 
-  const c = useMemo(() => contexto(data.startupName, data.sections), [data.startupName, data.sections]);
+  const c = useMemo(() => contexto(data.startupName, data.sections, data.userName), [data.startupName, data.sections, data.userName]);
   const textos = useMemo(() => {
     const out: Record<number, string> = {};
     for (let n = 1; n <= 9; n++) {

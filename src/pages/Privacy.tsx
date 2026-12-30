@@ -87,7 +87,7 @@ export default function Privacy() {
             <p>
               Tu nombre y tu correo. Si entras con Google, el nombre y el correo de esa cuenta. El
               nombre de tu startup y todo lo que escribes en el constructor: los ejercicios, los
-              nueve bloques y tu Pitch Kit. También la fecha en que aceptaste esta política y el
+              nueve bloques y tu pitch completo. También la fecha en que aceptaste esta política y el
               navegador desde el que lo hiciste.
             </p>
           </Section>
