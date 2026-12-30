@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, createContext, useContext, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { renombrar } from '@/lib/renombrar';
 
 // Types for exercise data storage
 export interface ExerciseData {
@@ -54,6 +55,7 @@ interface PitchStoreValue {
   saveStatus: SaveStatus;
   isLoading: boolean;
   setUserInfo: (userName: string, startupName: string) => void;
+  cambiarNombre: (startupName: string) => void;
   setBlockContent: (blockNumber: number, content: string) => void;
   setCurrentBlock: (blockNumber: number) => void;
   setExerciseData: (sectionNumber: number, exerciseId: string, fieldData: ExerciseData) => void;
@@ -313,6 +315,11 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
     scheduleSave();
   }, [scheduleSave]);
 
+  const cambiarNombre = useCallback((startupName: string) => {
+    setData(prev => ({ ...renombrar(prev, startupName), updatedAt: new Date().toISOString() }));
+    scheduleSave();
+  }, [scheduleSave]);
+
   const setBlockContent = useCallback((blockNumber: number, content: string) => {
     setData(prev => {
       const newBlocks = { ...prev.blocks, [blockNumber]: content };
@@ -488,6 +495,7 @@ export function PitchStoreProvider({ children }: { children: React.ReactNode }) 
     saveStatus,
     isLoading,
     setUserInfo,
+    cambiarNombre,
     setBlockContent,
     setCurrentBlock,
     setExerciseData,
